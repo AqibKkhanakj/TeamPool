@@ -576,6 +576,62 @@ Current starter-kit observations, not a completed TeamPool security review:
 - Replace the dummy webhook secret outside local development.
 - Add authentication screens.
 
+## Phase 12 — Fan contributions endpoint (2026-12-19)
+
+### Implemented features
+
+- `GET /my-contributions` for authenticated fans
+- Read-only `FanContributionService::getMyContributions()`
+- Paid and refunded contributions with pool names
+- Pest coverage for authorization, scoping, status filters, response shape, and empty results
+
+### Skipped features
+
+- Fan contributions Vue page
+- Authentication screens
+- Write operations on contributions
+- Commit and push
+
+### Technical decisions
+
+- Route protection uses `auth` and `fan` middleware, matching the existing admin middleware pattern.
+- The controller passes the authenticated user to the service and ignores request user IDs.
+- Contributions are filtered by `user_id` and `ContributionStatus` paid or refunded.
+- Pool names are eager-loaded to avoid N+1 queries.
+- The response contains only `amount_cents`, `date`, `status`, and `pool_name`.
+- `date` comes from `created_at`. Amounts remain integer cents.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add a Vue page that consumes `GET /my-contributions`.
+- Add authentication screens.
+
 ## Time spent
 
 
@@ -599,5 +655,6 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 9 — Simplify immutability migration | 2026-12-19 | 09:51 PST | 09:53 PST | about 2 minutes |
 | Phase 10 — Payment webhook intake | 2026-12-19 | 10:29 PST | 10:31 PST | about 2 minutes |
 | Phase 11 — Contribution payment processing | 2026-12-19 | 10:46 PST | 10:48 PST | about 2 minutes |
+| Phase 12 — Fan contributions endpoint | 2026-12-19 | 10:59 PST | 11:00 PST | about 2 minutes |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

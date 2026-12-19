@@ -1,6 +1,6 @@
 # TeamPool
 
-TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, payment webhook intake, and contribution processing from queued payment events are in place. Authentication screens are not implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, payment webhook intake, contribution processing from queued payment events, and the fan contributions endpoint are in place. Authentication screens are not implemented yet.
 
 ## Requirements
 
@@ -153,7 +153,7 @@ Current flow:
 
 1. Open `/` for the welcome page.
 
-Admin allocation-run endpoints require `auth` and `admin` middleware. There is no login screen yet, so these routes are exercised through tests with `actingAs()`. JSON requests from guests receive `401`. Fans receive `403`.
+Admin allocation-run endpoints require `auth` and `admin` middleware. `GET /my-contributions` requires `auth` and `fan` middleware. There is no login screen yet, so these routes are exercised through tests with `actingAs()`. JSON requests from guests receive `401`. Users without the required role receive `403`.
 
 `AllocationRunPolicy` is available for the later Vue and Inertia frontend. It will supply booleans for create, correct, view, and history actions. Route protection still uses middleware.
 
@@ -172,6 +172,7 @@ php artisan queue:work
 | GET | `/admin/pools/{pool}/allocation-runs/current` | Read the current run |
 | GET | `/admin/pools/{pool}/allocation-runs/history` | Read run history |
 | POST | `/webhooks/payments` | Accept a signed payment webhook |
+| GET | `/my-contributions` | List the authenticated fan's paid and refunded contributions |
 
 ## Testing
 
@@ -190,6 +191,7 @@ php artisan test --compact tests/Feature/AllocationRunServiceTest.php
 php artisan test --compact tests/Feature/AllocationRunControllerTest.php
 php artisan test --compact tests/Feature/PaymentWebhookTest.php
 php artisan test --compact tests/Feature/ContributionServiceTest.php
+php artisan test --compact tests/Feature/FanContributionTest.php
 php artisan test --compact --filter=successful
 ```
 

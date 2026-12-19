@@ -964,6 +964,140 @@ Result: passed.
 
 A local queue worker was not started. Contribution processing was verified through Pest, including sync queue execution after a signed webhook.
 
+## Phase 12 — Fan contributions endpoint
+
+- **Date:** 2026-12-19
+- **Started:** 10:59 PST
+- **Ended:** 11:00 PST
+- **Duration:** about 2 minutes
+- **Scope:** Implement `FanContributionService`, `GET /my-contributions`, fan-role authorization, and Pest tests. Implement the backend endpoint first. Do not add a frontend page.
+
+### Main AI prompt
+
+> Implement FanContributionService as per the steps:
+>
+> Create files:
+>
+> app/Services/Payments/FanContributionService.php
+>
+> app/Http/Controllers/FanContributionController.php
+>
+> tests/Feature/FanContributionTest.php
+>
+> Endpoint: GET /my-contributions
+>
+> Implementation:
+>
+> Protect the endpoint with authentication and fan-role authorization.
+>
+> Implement FanContributionService::getMyContributions(User $fan).
+>
+> Retrieve contributions from the contributions table scoped strictly to the authenticated fan's user_id.
+>
+> Include only paid and refunded contributions using the existing ContributionStatus enum. Exclude pending contributions.
+>
+> Retrieve the associated pool name from the pools table. Avoid N+1 queries.
+>
+> Return only these four fields:
+>
+> [
+>     {
+>         "amount_cents": 2500,
+>         "date": "2026-12-10",
+>         "status": "paid",
+>         "pool_name": "December Pool"
+>     }
+> ]
+>
+> Use created_at as the contribution date and keep amounts as integer cents.
+>
+> Never expose whole models, internal IDs, emails, other fans' contributions, member weights or allocation amounts.
+>
+> Keep the controller thin. Pass the authenticated user to the service. Never accept a user ID from request parameters.
+>
+> This service must be read-only. No insert, update or delete operations.
+>
+> Pest tests:
+>
+> Unauthenticated users cannot access the endpoint.
+>
+> Non-fan users cannot access the endpoint.
+>
+> Fans can retrieve only their own contributions.
+>
+> Pending contributions are excluded.
+>
+> Paid and refunded contributions are included.
+>
+> Changing URL or query parameters cannot expose another fan's contributions.
+>
+> Response contains exactly the four permitted contribution fields.
+>
+> Fans without contributions receive an empty array.
+>
+> Implement the backend endpoint first and its test.
+
+### Development plan
+
+1. Add fan-role middleware and `GET /my-contributions`.
+2. Implement read-only `FanContributionService::getMyContributions()`.
+3. Add Pest tests for authorization, scoping, status filters, response shape, and empty results.
+4. Run tests, Pint, and PHPStan, then update the review files.
+
+### Implemented changes
+
+- Added `GET /my-contributions` protected by `auth` and `fan` middleware.
+- Added `EnsureUserIsFan`, which returns HTTP 403 for authenticated non-fans.
+- Implemented read-only `FanContributionService::getMyContributions(User $fan)`.
+- Scoped contributions to the authenticated fan, included only paid and refunded statuses, and eager-loaded pool names.
+- Returned only `amount_cents`, `date`, `status`, and `pool_name`.
+- Kept the controller thin and ignored request user IDs.
+- Added Pest tests for guests, admins, own-contribution scoping, pending exclusion, paid and refunded inclusion, query and path tampering, exact fields, and empty results.
+
+### Mistakes
+
+- The first service version returned a mapped collection array. PHPStan rejected it because the declared return type was a list.
+
+### Corrections
+
+- Built the response with a `foreach` and sequential array appends so the method returns a list.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact tests/Feature/FanContributionTest.php
+```
+
+Result: passed. 8 tests, 26 assertions, 395 ms.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 65 tests, 273 assertions, 1583 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result after the list-return correction: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+No browser check was performed. This phase added a JSON backend endpoint only.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.
