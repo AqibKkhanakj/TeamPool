@@ -6,6 +6,8 @@ use App\Enums\PaymentEventType;
 use App\Jobs\ProcessPaymentEventJob;
 use App\Models\Contribution;
 use App\Models\PaymentEvent;
+use App\Services\Payments\ContributionService;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
@@ -50,12 +52,9 @@ function postPaymentWebhook(array $payload, ?string $signature = 'auto'): TestRe
     return test()->call('POST', '/webhooks/payments', [], [], [], $server, $body);
 }
 
-beforeEach(function () {
-    Queue::fake();
-});
-
 test('a valid payment succeeded webhook is stored as pending and queued', function () {
     // Arrange
+    Queue::fake();
     $contribution = Contribution::factory()->create([
         'public_id' => 'c_456',
         'amount_cents' => 2500,
@@ -89,6 +88,7 @@ test('a valid payment succeeded webhook is stored as pending and queued', functi
 
 test('a valid payment refunded webhook is stored as pending and queued', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload([
         'id' => 'evt_refund_1',
         'type' => 'payment.refunded',
@@ -111,6 +111,7 @@ test('a valid payment refunded webhook is stored as pending and queued', functio
 
 test('a missing signature is rejected', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload();
 
     // Act
@@ -124,6 +125,7 @@ test('a missing signature is rejected', function () {
 
 test('an invalid signature is rejected', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload();
 
     // Act
@@ -137,6 +139,7 @@ test('an invalid signature is rejected', function () {
 
 test('a duplicate event returns success without another insert or job', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload();
     postPaymentWebhook($payload)->assertOk();
 
@@ -153,6 +156,7 @@ test('a duplicate event returns success without another insert or job', function
 
 test('the webhook rejects an unsupported event type', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload(['type' => 'payment.failed']);
 
     // Act
@@ -167,6 +171,7 @@ test('the webhook rejects an unsupported event type', function () {
 
 test('the webhook rejects a negative amount', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload([
         'data' => [
             'contribution_id' => 'c_456',
@@ -186,6 +191,7 @@ test('the webhook rejects a negative amount', function () {
 
 test('the webhook rejects missing payload fields', function () {
     // Arrange
+    Queue::fake();
     $payload = [
         'type' => 'payment.succeeded',
     ];
@@ -202,6 +208,7 @@ test('the webhook rejects missing payload fields', function () {
 
 test('the webhook endpoint is rate limited', function () {
     // Arrange
+    Queue::fake();
     $payload = paymentWebhookPayload();
 
     foreach (range(1, 60) as $attempt) {
@@ -220,4 +227,55 @@ test('the webhook endpoint is rate limited', function () {
     // Assert
     $response->assertTooManyRequests();
     expect(PaymentEvent::query()->count())->toBe(60);
+});
+
+test('the queued payment event job updates the contribution', function () {
+    // Arrange
+    Queue::fake();
+    $contribution = Contribution::factory()->pending()->create([
+        'public_id' => 'c_456',
+        'amount_cents' => 2500,
+    ]);
+    $payload = paymentWebhookPayload();
+    postPaymentWebhook($payload)->assertOk();
+
+    $event = PaymentEvent::query()->where('event_id', 'evt_123')->firstOrFail();
+    $job = Queue::pushed(ProcessPaymentEventJob::class)->sole();
+
+    expect($contribution->fresh()?->status)->toBe(ContributionStatus::Pending)
+        ->and($event->status)->toBe(PaymentEventStatus::Pending);
+
+    // Act
+    $job->handle(app(ContributionService::class));
+
+    // Assert
+    $contribution->refresh();
+    $event->refresh();
+
+    expect($contribution->status)->toBe(ContributionStatus::Paid)
+        ->and($contribution->paid_at?->equalTo(Date::createFromTimestamp(1765400000)))->toBeTrue()
+        ->and($event->status)->toBe(PaymentEventStatus::Processed)
+        ->and($event->processed_at)->not->toBeNull();
+});
+
+test('sync queue processing updates the contribution after a signed webhook', function () {
+    // Arrange
+    $contribution = Contribution::factory()->pending()->create([
+        'public_id' => 'c_456',
+        'amount_cents' => 2500,
+    ]);
+
+    // Act
+    $response = postPaymentWebhook(paymentWebhookPayload());
+
+    // Assert
+    $response->assertOk();
+
+    $event = PaymentEvent::query()->where('event_id', 'evt_123')->first();
+    $contribution->refresh();
+
+    expect($event)->not->toBeNull()
+        ->and($event?->status)->toBe(PaymentEventStatus::Processed)
+        ->and($contribution->status)->toBe(ContributionStatus::Paid)
+        ->and($contribution->paid_at?->equalTo(Date::createFromTimestamp(1765400000)))->toBeTrue();
 });

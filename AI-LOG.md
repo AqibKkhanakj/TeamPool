@@ -821,6 +821,149 @@ Result: passed. 47 tests, 198 assertions, 1120 ms.
 
 The queue worker was not started. Contribution records were not updated.
 
+## Phase 11 — Contribution payment processing
+
+- **Date:** 2026-12-19
+- **Started:** 10:46 PST
+- **Ended:** 10:48 PST
+- **Duration:** about 2 minutes
+- **Scope:** Implement `ContributionService::processPaymentEvent()`, keep `ProcessPaymentEventJob` thin, and add Pest coverage for contribution updates, rejections, idempotency, rollback, and queued job processing.
+
+### Main AI prompt
+
+> Implement ContributionService in our flow now with these steps
+>
+> Create files:
+>
+> app/Services/Payments/ContributionService.php
+>
+> tests/Feature/ContributionServiceTest.php
+>
+> Verify integration with existing ProcessPaymentEventJob.php and extend PaymentWebhookTest.php.
+>
+> Implement public method:
+>
+> public function processPaymentEvent(int $paymentEventId): void
+>
+> Implementation:
+>
+> Wrap the entire processing logic in DB::transaction().
+>
+> Retrieve the payment event from payment_events using its internal ID and lockForUpdate().
+>
+> Implement processing-level idempotency: skip events already processed or rejected.
+>
+> Retrieve and lock the contribution by matching payment_events.contribution_reference with contributions.public_id.
+>
+> Validate that the contribution exists and its amount_cents matches the event amount. Reject invalid events using the existing rejected status and safe failure codes.
+>
+> For payment.succeeded, change pending to paid and set paid_at using the provider timestamp. Never overwrite refunded status.
+>
+> For payment.refunded, change pending or paid to refunded and set refunded_at using the provider timestamp.
+>
+> Repeated success or refund events must not overwrite existing status timestamps.
+>
+> Mark successfully handled events as processed and set processed_at, including valid events that require no status change.
+>
+> Unexpected exceptions must roll back the transaction and allow the queued job to retry.
+>
+> Job integration:
+>
+> The existing ProcessPaymentEventJob::handle() must call:
+>
+> $contributionService->processPaymentEvent($this->paymentEventId);
+>
+> Keep the job thin. All processing logic belongs in the service.
+>
+> Pest tests:
+>
+> Pending contribution becomes paid.
+>
+> Paid contribution becomes refunded.
+>
+> Refund-before-success remains refunded.
+>
+> Reprocessing the same event causes no duplicate changes.
+>
+> Different event IDs with repeated success/refund do not overwrite timestamps.
+>
+> Unknown contribution is rejected.
+>
+> Amount mismatch is rejected.
+>
+> Transaction rollback prevents partial updates.
+>
+> Verify actual queued job processing.
+>
+> Do not insert new contributions or modify allocation records. Do not create additional endpoints or controllers.
+
+### Development plan
+
+1. Replace the throwing `ContributionService` stub with transactional payment-event processing.
+2. Confirm `ProcessPaymentEventJob` still delegates to the service.
+3. Add `ContributionServiceTest` and extend `PaymentWebhookTest` for queued job processing.
+4. Run tests, Pint, and PHPStan, then update the review files.
+
+### Implemented changes
+
+- Implemented `ContributionService::processPaymentEvent()` inside `DB::transaction()`.
+- Locked the payment event by internal ID and skipped events already processed or rejected.
+- Locked the matching contribution by `public_id`.
+- Rejected unknown contributions with `unknown_contribution` and amount mismatches with `amount_mismatch`.
+- Applied `payment.succeeded` only to pending contributions and set `paid_at` from the provider timestamp.
+- Applied `payment.refunded` to pending or paid contributions and set `refunded_at` from the provider timestamp.
+- Left refunded contributions unchanged when a later success event arrived.
+- Left existing `paid_at` and `refunded_at` values unchanged on repeated success or refund events.
+- Marked successfully handled events, including no-op valid events, as processed.
+- Confirmed `ProcessPaymentEventJob::handle()` still calls `$contributionService->processPaymentEvent($this->paymentEventId)`.
+- Added Pest coverage for the requested contribution cases, rollback, job handling, and sync queue processing after a signed webhook.
+
+### Mistakes
+
+- The first sync-queue webhook test tried to restore the real queue with `Queue::swap()`, and the job remained faked, so the event stayed pending.
+- `tests/Feature/ContributionServiceTest.php` imported `RuntimeException` in a non-namespaced Pest file, which produced a PHP warning.
+
+### Corrections
+
+- Removed the global `Queue::fake()` from `PaymentWebhookTest` and used the real sync queue in the end-to-end webhook test.
+- Removed the unnecessary `RuntimeException` import.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact tests/Feature/ContributionServiceTest.php tests/Feature/PaymentWebhookTest.php
+```
+
+Result after the corrections: passed. 19 tests, 155 assertions, 752 ms.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 57 tests, 247 assertions, 1250 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+A local queue worker was not started. Contribution processing was verified through Pest, including sync queue execution after a signed webhook.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

@@ -1,6 +1,6 @@
 # TeamPool
 
-TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, and payment webhook intake are in place. Authentication screens are not implemented yet. Contribution updates from queued payment events are not implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, payment webhook intake, and contribution processing from queued payment events are in place. Authentication screens are not implemented yet.
 
 ## Requirements
 
@@ -157,7 +157,13 @@ Admin allocation-run endpoints require `auth` and `admin` middleware. There is n
 
 `AllocationRunPolicy` is available for the later Vue and Inertia frontend. It will supply booleans for create, correct, view, and history actions. Route protection still uses middleware.
 
-`POST /webhooks/payments` accepts payment-provider events. It does not require a user login. The request must include an `X-Signature` header containing the HMAC-SHA256 hex digest of the raw body, using `WEBHOOK_SECRET`. Valid events are stored as pending `payment_events` and queued. Duplicate `event_id` values return HTTP 200 without another insert or job. Contribution records are not updated in this phase, and the queue worker should not be started until contribution processing exists.
+`POST /webhooks/payments` accepts payment-provider events. It does not require a user login. The request must include an `X-Signature` header containing the HMAC-SHA256 hex digest of the raw body, using `WEBHOOK_SECRET`. Valid events are stored as pending `payment_events` and queued. Duplicate `event_id` values return HTTP 200 without another insert or job. `ProcessPaymentEventJob` then calls `ContributionService` to mark matching contributions paid or refunded.
+
+Process queued payment events with:
+
+```bash
+php artisan queue:work
+```
 
 | Method | Route | Purpose |
 | --- | --- | --- |
@@ -183,6 +189,7 @@ php artisan test --compact tests/Unit/AllocationServiceTest.php
 php artisan test --compact tests/Feature/AllocationRunServiceTest.php
 php artisan test --compact tests/Feature/AllocationRunControllerTest.php
 php artisan test --compact tests/Feature/PaymentWebhookTest.php
+php artisan test --compact tests/Feature/ContributionServiceTest.php
 php artisan test --compact --filter=successful
 ```
 

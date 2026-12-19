@@ -515,6 +515,67 @@ Current starter-kit observations, not a completed TeamPool security review:
 - Implement `ContributionService::processPaymentEvent()` and start the queue worker.
 - Replace the dummy webhook secret outside local development.
 
+## Phase 11 — Contribution payment processing (2026-12-19)
+
+### Implemented features
+
+- `ContributionService::processPaymentEvent()` for queued payment events
+- Pending contributions become paid on `payment.succeeded`
+- Pending or paid contributions become refunded on `payment.refunded`
+- Refund-before-success leaves the contribution refunded
+- Processing-level idempotency for processed or rejected events
+- Rejection of unknown contributions and amount mismatches
+- Timestamp protection for repeated success or refund events
+- Pest coverage for contribution processing and queued job execution
+
+### Skipped features
+
+- New contributions created from payment events
+- Allocation record changes
+- Additional endpoints or controllers
+- Authentication screens
+- Local queue worker process
+- Commit and push
+
+### Technical decisions
+
+- All contribution updates happen in `ContributionService` inside one database transaction.
+- The payment event and matching contribution are locked with `lockForUpdate()`.
+- Success events change only pending contributions. Refunded status is never overwritten.
+- Repeated success or refund events mark the new event processed without changing existing timestamps.
+- Invalid events use rejected status and the failure codes `unknown_contribution` and `amount_mismatch`.
+- Unexpected exceptions roll back the transaction so the queued job can retry.
+- `ProcessPaymentEventJob` remains a thin wrapper around the service.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Run `php artisan queue:work` in local development so webhook events are processed.
+- Replace the dummy webhook secret outside local development.
+- Add authentication screens.
+
 ## Time spent
 
 
@@ -537,5 +598,6 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 8 — AllocationRunPolicy for later frontend use | 2026-12-19 | 09:45 PST | 09:46 PST | less than 1 minute |
 | Phase 9 — Simplify immutability migration | 2026-12-19 | 09:51 PST | 09:53 PST | about 2 minutes |
 | Phase 10 — Payment webhook intake | 2026-12-19 | 10:29 PST | 10:31 PST | about 2 minutes |
+| Phase 11 — Contribution payment processing | 2026-12-19 | 10:46 PST | 10:48 PST | about 2 minutes |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.
