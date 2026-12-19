@@ -1,0 +1,31 @@
+---
+description: TeamPool documentation history, accuracy, phase scope, and git rules
+alwaysApply: true
+---
+
+# TeamPool
+
+Follow `AGENTS.md`. These Cursor rules apply in every session.
+
+## Documentation history
+
+After every relevant development phase, update:
+
+- `README.md`
+- `AI-LOG.md`
+- `NOTES.md`
+
+Append new history. Do not delete earlier phase records.
+
+## Accuracy
+
+- Document only actual implementations, decisions, and verified test results.
+- Never fabricate mistakes, corrections, or time spent.
+- If tests were not run, record that they were not run.
+- If no mistake occurred, record that none was observed.
+
+## Scope and git
+
+- Complete only the requested phase.
+- Do not implement unrequested business logic.
+- Never automatically commit or push changes.
