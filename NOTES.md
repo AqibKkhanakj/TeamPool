@@ -87,11 +87,122 @@ Current starter-kit observations, not a completed TeamPool security review:
 - Expand the security checklist as TeamPool authorization and data rules are added.
 - Initialize Git when the project is ready to be versioned for review.
 
+## Phase 2 — Database foundation (2026-12-19)
+
+### Implemented features
+
+- User roles: `admin` and `fan`
+- Pools with allocation periods
+- Pool members as athletes with weights
+- Contributions with public IDs, amounts, statuses, and paid/refunded timestamps
+- Payment event storage for later webhook processing
+- Allocation runs and allocation lines
+- Factories for all business models
+- Demo seed data for 1 admin, 2 fans, 1 pool, 3 athletes, and 6 contributions
+
+### Skipped features
+
+- Authentication screens and login
+- Payment provider integration and webhook handling
+- Allocation calculation and history UI
+- Seeded payment events, allocation runs, and allocation lines
+- Git commit and push
+
+### Technical decisions
+
+- The prompt mixed some contribution columns into the `payment_events` list. `amount_cents`, `status`, `paid_at`, and `refunded_at` were added to `contributions` because the seed data requires amounts, statuses, and paid/refunded timestamps.
+- `users.role` defaults to `admin`, matching the requested default.
+- Pool members are athletes and are not linked to user accounts.
+- `allocation_runs` stores `created_at` only. Superseded state is derived from `supersedes_id` on a later run.
+- `period_start` and `period_end` use `DATETIME` because MySQL rejected two required `TIMESTAMP` columns without valid defaults.
+- Standard Laravel `created_at` and `updated_at` columns were added to the new tables except `allocation_runs`.
+- Factory users default to `fan`. The database default remains `admin`.
+- Demo passwords remain `password`.
+- The starter `Test User` seeder record was replaced by the requested admin and fans.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [ ] Authentication, authorization, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] TeamPool-specific authorization rules are not defined yet
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Assumptions
+
+- Later phases will add authentication, contribution flows, webhook handling, and allocation.
+- Local development uses MySQL database `team_pool`.
+- Tests continue to use in-memory SQLite.
+- Seeded contribution dates should stay inside the pool period.
+
+### Limitations
+
+- The application still serves the starter welcome page only.
+- There is no login or registration flow.
+- Payment events and allocations exist only as schema.
+- `APP_NAME` is currently `Laravel`.
+- Browser verification was not performed in this phase.
+
+### Future improvements
+
+- Add authentication and role-based access.
+- Build contribution and fake payment flows.
+- Process payment webhooks idempotently through `payment_events`.
+- Implement allocation calculation, remainder handling, and superseding runs.
+- Add feature tests for seeding, contributions, webhooks, and allocations.
+
+## Phase 3 — Separate entity seeders (2026-12-19)
+
+### Implemented features
+
+- `UserSeeder` creates the admin and two fans.
+- `PoolSeeder` creates `Team Pool`.
+- `PoolMemberSeeder` creates the three athletes.
+- `ContributionSeeder` creates the six contributions.
+- `DatabaseSeeder` calls those seeders in dependency order.
+
+### Skipped features
+
+- Seeders for payment events, allocation runs, and allocation lines, because those tables are still seeded with zero records.
+- Authentication, payments, allocation workflows, commit, and push.
+
+### Technical decisions
+
+- Each entity seeder owns its records and looks up required parent rows by the seeded email or pool name.
+- Seed order is users, pool, pool members, then contributions.
+- Demo data values were left unchanged.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [ ] Authentication, authorization, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] TeamPool-specific authorization rules are not defined yet
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add seeders later if payment events or allocations need demo records.
+- Continue with authentication, contribution flows, webhooks, and allocation.
+
 ## Time spent
+
 
 | Phase | Date | Start | End | Duration |
 | --- | --- | --- | --- | --- |
 | Phase 0 — Earlier documentation attempt | 2026-12-19 | 05:28 PST | 05:29 PST | about 2 minutes |
 | Phase 1 — Review documentation and agent rules | 2026-12-19 | 05:37 PST | 05:39 PST | about 2 minutes |
+| Phase 2 — Database foundation | 2026-12-19 | 07:33 PST | 07:36 PST | about 3 minutes |
+| Phase 3 — Separate entity seeders | 2026-12-19 | 07:42 PST | 07:43 PST | about 1 minute |
 
-Phase 0 duration comes from the earlier session timestamps. Phase 1 start time is the conversation timestamp. Phase 1 end time is the local clock after the review files were written. Durations are rounded to the nearest minute.
+Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

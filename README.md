@@ -1,14 +1,13 @@
-<<<<<<< HEAD
 # TeamPool
 
-TeamPool is a Laravel application currently based on the official Laravel blank Vue starter kit. The repository contains the starter welcome page, user model, default migrations, and example tests. TeamPool business features have not been implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and later allocation of paid funds to athletes. The database foundation is in place. Authentication screens, payment webhooks, and allocation workflows are not implemented yet.
 
 ## Requirements
 
 - PHP 8.3 or newer
 - Composer
 - Node.js and npm
-- SQLite, or another database configured in `.env`
+- MySQL, as configured in `.env.example`
 
 Verified local versions on 2026-12-19:
 
@@ -25,8 +24,16 @@ Verified local versions on 2026-12-19:
 | Tests | Pest | 5.4.0 |
 | Formatter | Laravel Pint | 1.33.0 |
 | Static analysis | Larastan | 3.16.0 |
-| Database (default) | SQLite | configured in `.env.example` |
+| Database (default) | MySQL | configured in `.env.example` |
 | Runtime used locally | Node.js / npm | 24.18.0 / 11.16.0 |
+
+Create the local database before migrating:
+
+```sql
+CREATE DATABASE team_pool;
+```
+
+Update `.env` if your MySQL host, database, username, or password differ from `.env.example`.
 
 ## Setup and installation
 
@@ -44,7 +51,6 @@ Manual equivalent:
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
 php artisan migrate
 npm install
 npm run build
@@ -54,11 +60,30 @@ npm run build
 
 ## Migrations
 
-The starter kit currently includes these migrations:
+Current migrations:
 
 - `0001_01_01_000000_create_users_table`
 - `0001_01_01_000001_create_cache_table`
 - `0001_01_01_000002_create_jobs_table`
+- `2026_12_19_153410_add_role_to_users_table`
+- `2026_12_19_153411_create_pools_table`
+- `2026_12_19_153412_create_pool_members_table`
+- `2026_12_19_153413_create_contributions_table`
+- `2026_12_19_153414_create_payment_events_table`
+- `2026_12_19_153415_create_allocation_runs_table`
+- `2026_12_19_153416_create_allocation_lines_table`
+
+Business tables:
+
+| Table | Purpose |
+| --- | --- |
+| `users` | Authenticated accounts with `admin` or `fan` role |
+| `pools` | Team pools and allocation periods |
+| `pool_members` | Athletes and allocation weights |
+| `contributions` | Fan contributions and payment status |
+| `payment_events` | Incoming webhook events and duplicate protection |
+| `allocation_runs` | Historical allocation calculations |
+| `allocation_lines` | Amount allocated to each athlete |
 
 Run pending migrations:
 
@@ -80,11 +105,9 @@ php artisan migrate:fresh
 
 `migrate:fresh` deletes existing tables. Use it only on a local database.
 
-On 2026-12-19, `php artisan migrate:status` reported all three starter migrations as ran.
-
 ## Seeding
 
-Seed the starter demo user:
+Seed the demo data:
 
 ```bash
 php artisan db:seed
@@ -96,15 +119,24 @@ Rebuild the schema and seed in one step:
 php artisan migrate:fresh --seed
 ```
 
-`DatabaseSeeder` creates one user:
+`DatabaseSeeder` calls `UserSeeder`, `PoolSeeder`, `PoolMemberSeeder`, and `ContributionSeeder`. Together they create:
 
-| Field | Value |
-| --- | --- |
-| Name | Test User |
-| Email | `test@example.com` |
-| Password | `password` |
+- 1 admin and 2 fans
+- 1 pool named `Team Pool`, starting 30 days ago and ending yesterday
+- 3 athletes with weights `1`, `1`, and `2`
+- 6 contributions: `c_001`, `c_002`, `c_003`, `c_004`, `c_005`, and `c_456`
 
-The password comes from `UserFactory`, which hashes `password` for factory users. These credentials are for local development only. The current starter kit has no login page.
+Paid contributions total `10000` cents. Payment events, allocation runs, and allocation lines are not seeded.
+
+Demo accounts use the password `password`:
+
+| Name | Email | Role |
+| --- | --- | --- |
+| Admin | `admin@example.com` | admin |
+| Fan One | `fan.one@example.com` | fan |
+| Fan Two | `fan.two@example.com` | fan |
+
+These credentials are for local development only. The current application has no login page.
 
 ## Running the application
 
@@ -116,7 +148,7 @@ composer run dev
 
 This runs `php artisan dev`. The default application URL is `http://localhost:8000`.
 
-Current starter flow:
+Current flow:
 
 1. Open `/` for the welcome page.
 
@@ -135,6 +167,8 @@ php artisan test --compact tests/Feature/ExampleTest.php
 php artisan test --compact --filter=successful
 ```
 
+Tests use an in-memory SQLite database.
+
 Other project commands:
 
 ```bash
@@ -148,8 +182,6 @@ npm run check
 
 `composer test` clears config, runs Pint in check mode, runs PHPStan, then runs `php artisan test`.
 
-On 2026-12-19, `php artisan test --compact` passed: 2 tests, 2 assertions.
-
 ## Review files
 
 These files record setup, AI usage, and development history:
@@ -161,6 +193,3 @@ These files record setup, AI usage, and development history:
 - [NOTES.md](NOTES.md) — implemented and skipped features, decisions, security checklist, future improvements, and time spent
 
 Keep those files updated as development continues so the recorded history stays complete.
-=======
-# TeamPool
->>>>>>> 8e34865e92b87eb74cd298459d423425c53a1d42

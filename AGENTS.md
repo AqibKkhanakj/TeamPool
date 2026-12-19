@@ -4,7 +4,7 @@ These instructions apply to AI agents working in this repository.
 
 ## Project state
 
-TeamPool currently uses the Laravel blank Vue starter kit. Do not assume authentication, teams, or TeamPool business features exist unless they are present in the code.
+TeamPool currently has the database foundation for users, pools, athletes, contributions, payment events, and allocations. Do not assume authentication screens, payment webhooks, or allocation workflows exist unless they are present in the code.
 
 ## Scope
 

@@ -126,6 +126,147 @@ php artisan test --compact
 
 Result: passed. 2 tests, 2 assertions, 245 ms.
 
+## Phase 2 — Database foundation
+
+- **Date:** 2026-12-19
+- **Started:** 07:33 PST
+- **Ended:** 07:36 PST
+- **Duration:** about 3 minutes
+- **Scope:** Migrations, models, enums, factories, and seeders. No authentication screens, payment processing, or allocation workflows.
+
+### Main AI prompt
+
+> Now start with database foundation. Migrations, Models, Enums, Factories and Seeders.
+>
+> The prompt specified seven business tables: `users` with a new `role` column, `pools`, `pool_members`, `contributions`, `payment_events`, `allocation_runs`, and `allocation_lines`. It also specified enums, factory coverage, and seed data for one admin, two fans, one pool, three athletes, and six contributions. Payment events, allocation runs, and allocation lines were not to be seeded.
+
+### Implemented changes
+
+- Added enums `UserRole`, `ContributionStatus`, `PaymentEventType`, and `PaymentEventStatus`.
+- Added a migration for `users.role` with default `admin`.
+- Created migrations, models, and factories for pools, pool members, contributions, payment events, allocation runs, and allocation lines.
+- Updated `User` with the role cast and contribution/allocation relationships.
+- Replaced the starter seeder with one admin, two fans, `Team Pool`, three athletes, and six contributions.
+- Updated `README.md` for MySQL setup, the new migrations, and the seeded demo accounts.
+- Resolved leftover README merge-conflict markers that were still present at the start of this phase.
+
+No routes, controllers, Vue pages, payment webhook handlers, or allocation calculation logic were added.
+
+### Facts verified during this phase
+
+- `.env` and `.env.example` use MySQL database `team_pool`.
+- `php artisan migrate:fresh --seed --force` completed successfully on MySQL.
+- Seeded counts: 3 users, 1 pool, 3 members, 6 contributions, 0 payment events, 0 allocation runs, 0 allocation lines.
+- Paid contribution total is `10000` cents.
+- Athlete weights are `1,1,2`.
+- Contribution public IDs are `c_001` through `c_005` and `c_456`.
+- Contribution timestamps fall inside the seeded pool period.
+
+### Mistakes
+
+- `php artisan make:enum` created the enum classes in `app/` instead of `app/Enums`.
+- `PoolFactory` used `fake()->words(2, true)`, which PHPStan rejected.
+- The first `pools` migration used two required `TIMESTAMP` columns. MySQL rejected `period_end` with `Invalid default value`.
+- `README.md` still contained merge-conflict markers from an earlier Git merge.
+
+### Corrections
+
+- Moved the enums to `App\Enums`.
+- Changed the pool factory name to `fake()->company().' Pool'`.
+- Stored `period_start` and `period_end` as `DATETIME` columns so MySQL can create the table.
+- Replaced `README.md` with the current setup, migration, seeding, and testing instructions.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 2 tests, 2 assertions, 264 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+## Phase 3 — Separate entity seeders
+
+- **Date:** 2026-12-19
+- **Started:** 07:42 PST
+- **Ended:** 07:43 PST
+- **Duration:** about 1 minute
+- **Scope:** Split seed logic into entity seeder classes and call them from `DatabaseSeeder`.
+
+### Main AI prompt
+
+> For TeamPool, you need to separate each entity seeder a saperrate seeder class with its own seed logic and call them from DatabaseSeeder
+
+### Implemented changes
+
+- Created `UserSeeder`, `PoolSeeder`, `PoolMemberSeeder`, and `ContributionSeeder`.
+- Moved the existing seed records and contribution timestamp logic into those classes.
+- Updated `DatabaseSeeder` to call the entity seeders in dependency order.
+- Updated `README.md` to describe the seeder classes.
+
+Payment events, allocation runs, and allocation lines still have no seed records, so no seeders were added for those entities.
+
+### Facts verified during this phase
+
+- `php artisan migrate:fresh --seed --force` ran `UserSeeder`, `PoolSeeder`, `PoolMemberSeeder`, and `ContributionSeeder`.
+- Seeded counts remained 3 users, 1 pool, 3 members, 6 contributions, 0 payment events, 0 allocation runs, and 0 allocation lines.
+- Paid contribution total remained `10000` cents.
+- Athlete weights remained `1,1,2`.
+- Contribution public IDs remained `c_001` through `c_005` and `c_456`.
+
+### Mistakes
+
+None recorded for this phase.
+
+### Corrections
+
+None recorded for this phase.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 2 tests, 2 assertions, 366 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.
+
+
