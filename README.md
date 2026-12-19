@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # TeamPool
 
 TeamPool is a Laravel application currently based on the official Laravel blank Vue starter kit. The repository contains the starter welcome page, user model, default migrations, and example tests. TeamPool business features have not been implemented yet.
@@ -160,3 +161,6 @@ These files record setup, AI usage, and development history:
 - [NOTES.md](NOTES.md) — implemented and skipped features, decisions, security checklist, future improvements, and time spent
 
 Keep those files updated as development continues so the recorded history stays complete.
+=======
+# TeamPool
+>>>>>>> 8e34865e92b87eb74cd298459d423425c53a1d42
