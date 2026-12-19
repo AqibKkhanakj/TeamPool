@@ -57,4 +57,9 @@ class Pool extends Model
     {
         return $this->hasMany(AllocationRun::class);
     }
+
+    public function isClosed(): bool
+    {
+        return now()->greaterThan($this->period_end);
+    }
 }

@@ -4,7 +4,7 @@ These instructions apply to AI agents working in this repository.
 
 ## Project state
 
-TeamPool currently has the database foundation and `AllocationService`. Do not assume authentication screens, payment webhooks, or allocation persistence workflows exist unless they are present in the code.
+TeamPool currently has the database foundation, `AllocationService`, and admin allocation-run persistence. Do not assume authentication screens or payment webhooks exist unless they are present in the code.
 
 ## Scope
 

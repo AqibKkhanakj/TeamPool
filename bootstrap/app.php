@@ -1,5 +1,7 @@
 <?php
 
+use App\Exceptions\AllocationRunException;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,9 +20,21 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->redirectGuestsTo('/');
+
+        $middleware->alias([
+            'admin' => EnsureUserIsAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*') || $request->is('admin/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (AllocationRunException $exception, Request $request) {
+            if ($request->is('admin/*') || $request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+        });
     })->create();

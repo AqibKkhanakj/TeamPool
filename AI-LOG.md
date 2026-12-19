@@ -398,9 +398,299 @@ Result: passed.
 
 PHPStan was not run. This phase changed tests, comments, and documentation only.
 
+## Phase 6 — AllocationRunService
+
+- **Date:** 2026-12-19
+- **Started:** 09:34 PST
+- **Ended:** 09:36 PST
+- **Duration:** about 2 minutes
+- **Scope:** Allocation run persistence, admin endpoints, immutability, and tests. No login screens or payment webhooks.
+
+### Main AI prompt
+
+> now we have to create Allocation run service tjat is very important it will use allocation service we have made and perform allocation run and ditubutions as defined below in pompt:
+>
+> The prompt required `AllocationRunService`, `AllocationRunController`, store and correct form requests, `AllocationRunPolicy`, service and controller tests, immutability triggers, and authenticated admin routes for store, correct, current, and history.
+
+### Implemented changes
+
+- Created `AllocationRunService` with `createRun`, `correctRun`, `getCurrentRun`, and `getRunHistory`.
+- Injected `AllocationService` and persisted immutable runs, lines, and input snapshots.
+- Added thin `AllocationRunController`, form requests, and admin-only policy checks.
+- Added authenticated admin routes.
+- Added application and database immutability for allocation runs and lines.
+- Added Pest feature tests for service rules and HTTP endpoints.
+
+Login screens, payment webhooks, and fan contribution endpoints were not implemented.
+
+### Facts verified during this phase
+
+- Eligible paid contributions totaling `10000` cents allocate `2500`, `2500`, and `5000` for weights `1`, `1`, and `2`.
+- Pending, refunded, and out-of-period contributions are excluded.
+- Delayed payments are included on correction.
+- Duplicate current runs are rejected.
+- Guests receive `401` on JSON admin requests. Fans receive `403`.
+
+### Mistakes
+
+- `AllocationRunController` called `$this->authorize()` without the `AuthorizesRequests` trait. Current and history requests returned 500.
+
+### Corrections
+
+- Added `AuthorizesRequests` to `AllocationRunController`.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 35 tests, 83 assertions, 683 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+php artisan migrate --force
+```
+
+Result: `2026_12_19_173505_add_immutability_triggers_to_allocation_tables` ran on MySQL.
+
+## Phase 7 — Auth and admin middleware
+
+- **Date:** 2026-12-19
+- **Started:** 09:40 PST
+- **Ended:** 09:42 PST
+- **Duration:** about 2 minutes
+- **Scope:** Replace allocation-run policy authorization with `auth` and `admin` middleware.
+
+### Main AI prompt
+
+> We already decided to use auth and admin middleware instead of policies.
+> Remove the unnecessary AllocationRunPolicy and its Gate::policy registration from AppServiceProvider.
+>
+> Use auth and admin role middleware to protect all allocation routes. Keep admin verification inside service write methods.
+>
+> Remove any policy-related authorization calls and unused imports. Ensure Form Requests and controllers continue working with middleware-based authorization.
+>
+> Do not introduce unnecessary authorization layers. Run all allocation tests after these changes.
+> when need be we will use allocation run policy class in our front end trigges etc.
+
+### Implemented changes
+
+- Removed `AllocationRunPolicy` and the `Gate::policy` registration from `AppServiceProvider`.
+- Added `EnsureUserIsAdmin` middleware and registered the `admin` alias.
+- Protected allocation routes with `auth` and `admin` middleware.
+- Removed policy checks from form requests and `AllocationRunController`.
+- Kept admin verification in `AllocationRunService` write methods.
+
+### Facts verified during this phase
+
+- Allocation routes are protected by authentication and admin role checks.
+- Fans still receive `403` on allocation endpoints.
+- Guests still receive `401` on JSON allocation requests.
+
+### Mistakes
+
+None recorded for this phase.
+
+### Corrections
+
+None recorded for this phase.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact tests/Unit/AllocationServiceTest.php tests/Feature/AllocationRunServiceTest.php tests/Feature/AllocationRunControllerTest.php
+```
+
+Result: passed. 33 tests, 81 assertions, 939 ms.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 35 tests, 83 assertions, 1032 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+## Phase 8 — AllocationRunPolicy for later frontend use
+
+- **Date:** 2026-12-19
+- **Started:** 09:45 PST
+- **Ended:** 09:46 PST
+- **Duration:** less than 1 minute
+- **Scope:** Add `AllocationRunPolicy` for later Vue and Inertia permission props. Do not change middleware route protection or build the frontend.
+
+### Main AI prompt
+
+> so add policy for now. Add AllocationRunPolicy.php later when implementing the Vue + Inertia frontend.
+>
+> The policy can define permissions such as:
+> Policy method	Frontend usage
+> create()	Show Create Allocation button
+> correct()	Show Correct Allocation button for the current run
+> view()	Show allocation details
+> viewAny()	Show allocation history
+> Laravel will evaluate these permissions and pass boolean values through Inertia props.
+
+### Implemented changes
+
+- Recreated `app/Policies/AllocationRunPolicy.php` with `create`, `correct`, `view`, and `viewAny`.
+- `correct()` allows only administrators and only for a current, unsuperseded run.
+- Added `tests/Feature/AllocationRunPolicyTest.php`.
+- Left allocation routes on `auth` and `admin` middleware.
+- Did not pass policy booleans through Inertia props yet.
+
+### Facts verified during this phase
+
+- Administrators receive true for create, view, viewAny, and correct on a current run.
+- Fans receive false for those abilities.
+- Administrators cannot correct a superseded run.
+
+### Mistakes
+
+None recorded for this phase.
+
+### Corrections
+
+None recorded for this phase.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 38 tests, 92 assertions, 820 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+## Phase 9 — Simplify immutability migration
+
+- **Date:** 2026-12-19
+- **Started:** 09:51 PST
+- **Ended:** 09:53 PST
+- **Duration:** about 2 minutes
+- **Scope:** Simplify the allocation immutability migration with loops. Keep the same triggers, database compatibility, and rollback support.
+
+### Main AI prompt
+
+> Simplify the immutability migration using loops to eliminate repetitive code. Keep the same functionality, database compatibility and rollback support
+
+### Implemented changes
+
+- Rewrote `2026_12_19_173505_add_immutability_triggers_to_allocation_tables` to create and drop triggers in loops.
+- Kept SQLite and MySQL trigger SQL, the same trigger names, and `DROP TRIGGER IF EXISTS` rollback.
+
+### Facts verified during this phase
+
+- SQLite tests still reject allocation record updates and deletes.
+- MySQL rollback removed the triggers, and migrate recreated `allocation_runs_prevent_update`, `allocation_runs_prevent_delete`, `allocation_lines_prevent_update`, and `allocation_lines_prevent_delete`.
+
+### Mistakes
+
+- The first looped version interpolated trigger SQL, and PHPStan rejected `DB::unprepared()` because it requires a literal string.
+- A later version imported `InvalidArgumentException` in a migration file with no namespace, which Laravel treated as an error.
+
+### Corrections
+
+- Selected literal trigger SQL through `match` and still created the triggers in nested loops.
+- Removed the unnecessary `InvalidArgumentException` import.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 38 tests, 92 assertions, 893 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+php artisan migrate:rollback --step=1 --force
+php artisan migrate --force
+```
+
+Result: the immutability migration rolled back and ran again on MySQL. The four allocation triggers were present afterward.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.
+
+
+
+
 
 
 

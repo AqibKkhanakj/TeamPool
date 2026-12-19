@@ -1,6 +1,6 @@
 # TeamPool
 
-TeamPool is a Laravel and Vue application for team pools, fan contributions, and later allocation of paid funds to athletes. The database foundation and weighted allocation calculator are in place. Authentication screens, payment webhooks, and allocation persistence workflows are not implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, and admin allocation-run endpoints are in place. Authentication screens and payment webhooks are not implemented yet.
 
 ## Requirements
 
@@ -72,6 +72,7 @@ Current migrations:
 - `2026_12_19_153414_create_payment_events_table`
 - `2026_12_19_153415_create_allocation_runs_table`
 - `2026_12_19_153416_create_allocation_lines_table`
+- `2026_12_19_173505_add_immutability_triggers_to_allocation_tables`
 
 Business tables:
 
@@ -152,6 +153,17 @@ Current flow:
 
 1. Open `/` for the welcome page.
 
+Admin allocation-run endpoints require `auth` and `admin` middleware. There is no login screen yet, so these routes are exercised through tests with `actingAs()`. JSON requests from guests receive `401`. Fans receive `403`.
+
+`AllocationRunPolicy` is available for the later Vue and Inertia frontend. It will supply booleans for create, correct, view, and history actions. Route protection still uses middleware.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| POST | `/admin/allocation-runs` | Create a run for a closed pool |
+| POST | `/admin/allocation-runs/{run}/correct` | Insert a corrected run |
+| GET | `/admin/pools/{pool}/allocation-runs/current` | Read the current run |
+| GET | `/admin/pools/{pool}/allocation-runs/history` | Read run history |
+
 ## Testing
 
 Run the Pest suite:
@@ -165,6 +177,8 @@ Run a single file or filter:
 ```bash
 php artisan test --compact tests/Feature/ExampleTest.php
 php artisan test --compact tests/Unit/AllocationServiceTest.php
+php artisan test --compact tests/Feature/AllocationRunServiceTest.php
+php artisan test --compact tests/Feature/AllocationRunControllerTest.php
 php artisan test --compact --filter=successful
 ```
 

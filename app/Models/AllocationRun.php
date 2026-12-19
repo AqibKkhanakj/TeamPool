@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\AllocationRunException;
 use Database\Factories\AllocationRunFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,17 @@ class AllocationRun extends Model
     use HasFactory;
 
     public const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        static::updating(function (): never {
+            throw AllocationRunException::immutable();
+        });
+
+        static::deleting(function (): never {
+            throw AllocationRunException::immutable();
+        });
+    }
 
     /**
      * @return array<string, string>

@@ -276,7 +276,193 @@ Current starter-kit observations, not a completed TeamPool security review:
 
 - Keep Arrange, Act, and Assert comments in later service and feature tests.
 
+## Phase 6 — AllocationRunService (2026-12-19)
+
+### Implemented features
+
+- `AllocationRunService` for create, correct, current, and history
+- Admin allocation-run HTTP endpoints
+- Store and correct form requests
+- Admin-only `AllocationRunPolicy`
+- Application and database immutability for allocation records
+- Feature tests for calculation, authorization, filtering, corrections, immutability, and rollback
+
+### Skipped features
+
+- Login and registration screens
+- Payment webhook processing
+- Fan contribution listing
+- Allocation UI
+- Commit and push
+
+### Technical decisions
+
+- Contribution eligibility uses `created_at` within the pool period and current `paid` status, so delayed confirmations can be included later.
+- A pool may have only one unsuperseded run. Corrections insert a new run with `supersedes_id`.
+- Queries are scoped by pool ID and wrapped in transactions with row locks.
+- Allocation records cannot be updated or deleted at model or trigger level.
+- Admin JSON endpoints return JSON. Guests are redirected to `/` for non-JSON requests because no login route exists.
+- `Pool` uses `AllocationRunPolicy` for current and history authorization.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run actions are restricted to administrators
+- [x] Allocation records are immutable at application and database levels
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Limitations
+
+- There is still no login screen, so admin routes cannot be used from the browser without an authenticated session.
+- Browser verification was not performed in this phase.
+
+### Future improvements
+
+- Add authentication screens.
+- Process payment webhooks.
+- Add fan-scoped contribution access.
+- Build an admin allocation UI on top of the new endpoints.
+
+## Phase 7 — Auth and admin middleware (2026-12-19)
+
+### Implemented features
+
+- `auth` and `admin` middleware on allocation-run routes
+- `EnsureUserIsAdmin` middleware
+- Removed `AllocationRunPolicy` and policy authorization calls
+
+### Skipped features
+
+- Recreating an allocation-run policy for later frontend use
+- Login screens
+- Commit and push
+
+### Technical decisions
+
+- Route protection uses `auth` and `admin` middleware instead of policies.
+- Form requests validate input only. They no longer perform policy authorization.
+- `AllocationRunService` still verifies the admin on create and correct.
+- Controllers no longer call `authorize()`.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add an allocation-run policy later if frontend triggers need it.
+- Add authentication screens.
+
+## Phase 8 — AllocationRunPolicy for later frontend use (2026-12-19)
+
+### Implemented features
+
+- `AllocationRunPolicy` with `create`, `correct`, `view`, and `viewAny`
+- Policy tests for admin, fan, and superseded-run correction
+
+### Skipped features
+
+- Vue and Inertia allocation screens
+- Passing policy booleans through Inertia props
+- Changing allocation routes back to policy authorization
+- Commit and push
+
+### Technical decisions
+
+- Allocation routes remain protected by `auth` and `admin` middleware.
+- The policy is ready for later frontend permission props.
+- `correct()` is limited to the current unsuperseded run.
+- Update and delete remain denied because allocation records are immutable.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Evaluate the policy in the Vue and Inertia frontend and pass the boolean props.
+- Add authentication screens.
+
+## Phase 9 — Simplify immutability migration (2026-12-19)
+
+### Implemented features
+
+- Looped creation and rollback of allocation immutability triggers
+
+### Skipped features
+
+- Changes to trigger names, abort messages, or allocation behavior
+- Commit and push
+
+### Technical decisions
+
+- Nested loops iterate the allocation tables and update/delete events.
+- Literal SQL is selected per driver so PHPStan and both SQLite and MySQL remain supported.
+- Rollback still drops the same four triggers with `DROP TRIGGER IF EXISTS`.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Keep later trigger migrations looped when more immutable tables are added.
+
 ## Time spent
+
+
+
+
 
 
 
@@ -289,5 +475,9 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 3 — Separate entity seeders | 2026-12-19 | 07:42 PST | 07:43 PST | about 1 minute |
 | Phase 4 — AllocationService | 2026-12-19 | 08:39 PST | 08:41 PST | about 2 minutes |
 | Phase 5 — Arrange, Act, Assert test comments | 2026-12-19 | 08:52 PST | 08:53 PST | less than 1 minute |
+| Phase 6 — AllocationRunService | 2026-12-19 | 09:34 PST | 09:36 PST | about 2 minutes |
+| Phase 7 — Auth and admin middleware | 2026-12-19 | 09:40 PST | 09:42 PST | about 2 minutes |
+| Phase 8 — AllocationRunPolicy for later frontend use | 2026-12-19 | 09:45 PST | 09:46 PST | less than 1 minute |
+| Phase 9 — Simplify immutability migration | 2026-12-19 | 09:51 PST | 09:53 PST | about 2 minutes |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.
