@@ -195,7 +195,90 @@ Current starter-kit observations, not a completed TeamPool security review:
 - Add seeders later if payment events or allocations need demo records.
 - Continue with authentication, contribution flows, webhooks, and allocation.
 
+## Phase 4 — AllocationService (2026-12-19)
+
+### Implemented features
+
+- `AllocationMemberData` DTO
+- Pure `AllocationService` for weighted cent distribution
+- Unit tests for normal distribution, rounding, equal and zero weights, missing weights, mixed weights, tie-breaking, empty members, negative inputs, duplicate IDs, zero total, reordered members, and integer overflow
+
+### Skipped features
+
+- `PaymentWebhookService`
+- `PaymentEventService`
+- `AllocationRunService`
+- `FanContributionService`
+- Authentication, payment webhooks, allocation persistence, commit, and push
+
+### Technical decisions
+
+- Allocation uses integer cents, `intdiv()`, and modulo only.
+- Leftover cents use the largest remainder method. Equal remainders go to the lowest member ID.
+- Missing or null weights become `0`. If every weight is `0`, members are treated as equal weight `1`.
+- Valid non-empty results are sorted by member ID and must sum to the total.
+- Invalid totals, weights, duplicate IDs, and overflow throw exceptions.
+- The service has no database, Eloquent, or facade dependencies.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [ ] Authentication, authorization, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] TeamPool-specific authorization rules are not defined yet
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Implement the remaining planned services.
+- Persist allocation runs through `AllocationRunService`.
+- Add authentication and fan-scoped contribution access.
+
+## Phase 5 — Arrange, Act, Assert test comments (2026-12-19)
+
+### Implemented features
+
+- Arrange, Act, and Assert comments in the existing Pest tests
+- Agent and Cursor rules that keep later tests on the same structure
+
+### Skipped features
+
+- New allocation behavior
+- Remaining planned services
+- Commit and push
+
+### Technical decisions
+
+- Each test now labels setup as Arrange, the behavior under test as Act, and the expected outcome as Assert.
+- Exception tests assign the allocating closure in Act and assert the exception separately.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [ ] Authentication, authorization, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] TeamPool-specific authorization rules are not defined yet
+- [ ] Demo credentials are suitable for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Keep Arrange, Act, and Assert comments in later service and feature tests.
+
 ## Time spent
+
+
 
 
 | Phase | Date | Start | End | Duration |
@@ -204,5 +287,7 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 1 — Review documentation and agent rules | 2026-12-19 | 05:37 PST | 05:39 PST | about 2 minutes |
 | Phase 2 — Database foundation | 2026-12-19 | 07:33 PST | 07:36 PST | about 3 minutes |
 | Phase 3 — Separate entity seeders | 2026-12-19 | 07:42 PST | 07:43 PST | about 1 minute |
+| Phase 4 — AllocationService | 2026-12-19 | 08:39 PST | 08:41 PST | about 2 minutes |
+| Phase 5 — Arrange, Act, Assert test comments | 2026-12-19 | 08:52 PST | 08:53 PST | less than 1 minute |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

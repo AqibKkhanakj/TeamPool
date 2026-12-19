@@ -265,8 +265,143 @@ vendor/bin/pint --dirty --format agent
 
 Result: passed.
 
+## Phase 4 — AllocationService
+
+- **Date:** 2026-12-19
+- **Started:** 08:39 PST
+- **Ended:** 08:41 PST
+- **Duration:** about 2 minutes
+- **Scope:** Implement `AllocationService`, `AllocationMemberData`, and unit tests only. Other planned services were out of scope.
+
+### Main AI prompt
+
+> now in the next phase we will have different services in the project. Our planned project services are:
+>
+> AllocationService: Calculate weighted money distribution.
+>
+> PaymentWebhookService: Receive verified webhooks, prevent duplicates and dispatch jobs.
+>
+> PaymentEventService: Process payment events and update contribution statuses.
+>
+> AllocationRunService: Retrieve paid contributions and member weights, call AllocationService and save immutable allocation records.
+>
+> FanContributionService: Retrieve only the authenticated fan's own contributions with safe data exposure.
+>
+> For now, you just only have to implement AllocationService only.
+>
+> The prompt required `app/Services/Allocation/AllocationService.php`, `app/DTOs/Allocation/AllocationMemberData.php`, and `tests/Unit/AllocationServiceTest.php`, with integer largest-remainder allocation and the listed validation and overflow rules.
+
+### Implemented changes
+
+- Created readonly DTO `AllocationMemberData` with integer `id` and `weight`, defaulting missing or null weights to `0`.
+- Created pure `AllocationService::allocate()` with no database access, Eloquent models, or Laravel facades.
+- Added Pest unit tests for the required allocation cases.
+- Updated `README.md` with the allocation test command and seeded example result.
+
+`PaymentWebhookService`, `PaymentEventService`, `AllocationRunService`, and `FanContributionService` were not implemented.
+
+### Facts verified during this phase
+
+- `10000` cents with weights `1`, `1`, and `2` allocates `[1 => 2500, 2 => 2500, 3 => 5000]`.
+- Reordered members still return results sorted by member ID.
+- All-zero weights distribute equally, with remainder cents going to the lowest member IDs.
+
+### Mistakes
+
+- The first all-zero-weight implementation changed the total weight to the member count but left each member weight at `0`. The equal-distribution test failed and leftover cents were assigned past the member list.
+
+### Corrections
+
+- When every weight is zero, each member is now given weight `1` before the largest-remainder calculation.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact tests/Unit/AllocationServiceTest.php
+```
+
+Result: passed. 14 tests, 21 assertions, 20 ms.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 16 tests, 23 assertions, 261 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+## Phase 5 — Arrange, Act, Assert test comments
+
+- **Date:** 2026-12-19
+- **Started:** 08:52 PST
+- **Ended:** 08:53 PST
+- **Duration:** less than 1 minute
+- **Scope:** Add Arrange, Act, and Assert comments to existing tests. No allocation or business-logic changes.
+
+### Main AI prompt
+
+> add just for reference and good practise add Arrange, Act, Assert comments where used in test so that developer gets well understand test parts
+
+### Implemented changes
+
+- Added Arrange, Act, and Assert comments to `tests/Unit/AllocationServiceTest.php`, `tests/Feature/ExampleTest.php`, and `tests/Unit/ExampleTest.php`.
+- Rewrote exception tests so Act captures the allocating closure and Assert checks the thrown exception.
+- Documented the Arrange, Act, Assert convention in `AGENTS.md`, `.cursor/rules/teampool.mdc`, and `README.md`.
+
+### Facts verified during this phase
+
+- The Pest suite still covers the same 16 tests after the comment-only restructuring.
+
+### Mistakes
+
+None recorded for this phase.
+
+### Corrections
+
+None recorded for this phase.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 16 tests, 23 assertions, 404 ms.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+PHPStan was not run. This phase changed tests, comments, and documentation only.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.
+
+
 
 

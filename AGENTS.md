@@ -4,7 +4,7 @@ These instructions apply to AI agents working in this repository.
 
 ## Project state
 
-TeamPool currently has the database foundation for users, pools, athletes, contributions, payment events, and allocations. Do not assume authentication screens, payment webhooks, or allocation workflows exist unless they are present in the code.
+TeamPool currently has the database foundation and `AllocationService`. Do not assume authentication screens, payment webhooks, or allocation persistence workflows exist unless they are present in the code.
 
 ## Scope
 
@@ -29,6 +29,11 @@ History rules:
 - Never fabricate mistakes, corrections, or time spent.
 - If a test was not run, say so.
 - If no mistake occurred, record that none was observed.
+
+## Tests
+
+- Structure Pest tests with Arrange, Act, and Assert comments so each part is easy to follow.
+- Keep Arrange for setup, Act for the behavior under test, and Assert for the expected result.
 
 ## Verification
 

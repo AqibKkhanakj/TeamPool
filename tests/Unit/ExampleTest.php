@@ -1,5 +1,12 @@
 <?php
 
 test('that true is true', function () {
-    expect(true)->toBeTrue();
+    // Arrange
+    $value = true;
+
+    // Act
+    $result = $value;
+
+    // Assert
+    expect($result)->toBeTrue();
 });

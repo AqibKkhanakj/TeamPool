@@ -1,6 +1,6 @@
 # TeamPool
 
-TeamPool is a Laravel and Vue application for team pools, fan contributions, and later allocation of paid funds to athletes. The database foundation is in place. Authentication screens, payment webhooks, and allocation workflows are not implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and later allocation of paid funds to athletes. The database foundation and weighted allocation calculator are in place. Authentication screens, payment webhooks, and allocation persistence workflows are not implemented yet.
 
 ## Requirements
 
@@ -164,8 +164,13 @@ Run a single file or filter:
 
 ```bash
 php artisan test --compact tests/Feature/ExampleTest.php
+php artisan test --compact tests/Unit/AllocationServiceTest.php
 php artisan test --compact --filter=successful
 ```
+
+`AllocationService` distributes integer cents by member weight. The seeded example of `10000` cents and weights `1`, `1`, and `2` allocates `2500`, `2500`, and `5000`.
+
+Pest tests use Arrange, Act, and Assert comments to separate setup, the behavior under test, and the expected result.
 
 Tests use an in-memory SQLite database.
 
