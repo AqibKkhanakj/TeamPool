@@ -1,6 +1,6 @@
 # TeamPool
 
-TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, and admin allocation-run endpoints are in place. Authentication screens and payment webhooks are not implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, and payment webhook intake are in place. Authentication screens are not implemented yet. Contribution updates from queued payment events are not implemented yet.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ Create the local database before migrating:
 CREATE DATABASE team_pool;
 ```
 
-Update `.env` if your MySQL host, database, username, or password differ from `.env.example`.
+Update `.env` if your MySQL host, database, username, or password differ from `.env.example`. Set `WEBHOOK_SECRET` to the shared payment-provider secret. `.env.example` contains a dummy local value. `QUEUE_CONNECTION` is `database`.
 
 ## Setup and installation
 
@@ -157,12 +157,15 @@ Admin allocation-run endpoints require `auth` and `admin` middleware. There is n
 
 `AllocationRunPolicy` is available for the later Vue and Inertia frontend. It will supply booleans for create, correct, view, and history actions. Route protection still uses middleware.
 
+`POST /webhooks/payments` accepts payment-provider events. It does not require a user login. The request must include an `X-Signature` header containing the HMAC-SHA256 hex digest of the raw body, using `WEBHOOK_SECRET`. Valid events are stored as pending `payment_events` and queued. Duplicate `event_id` values return HTTP 200 without another insert or job. Contribution records are not updated in this phase, and the queue worker should not be started until contribution processing exists.
+
 | Method | Route | Purpose |
 | --- | --- | --- |
 | POST | `/admin/allocation-runs` | Create a run for a closed pool |
 | POST | `/admin/allocation-runs/{run}/correct` | Insert a corrected run |
 | GET | `/admin/pools/{pool}/allocation-runs/current` | Read the current run |
 | GET | `/admin/pools/{pool}/allocation-runs/history` | Read run history |
+| POST | `/webhooks/payments` | Accept a signed payment webhook |
 
 ## Testing
 
@@ -179,6 +182,7 @@ php artisan test --compact tests/Feature/ExampleTest.php
 php artisan test --compact tests/Unit/AllocationServiceTest.php
 php artisan test --compact tests/Feature/AllocationRunServiceTest.php
 php artisan test --compact tests/Feature/AllocationRunControllerTest.php
+php artisan test --compact tests/Feature/PaymentWebhookTest.php
 php artisan test --compact --filter=successful
 ```
 

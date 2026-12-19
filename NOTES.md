@@ -458,6 +458,63 @@ Current starter-kit observations, not a completed TeamPool security review:
 
 - Keep later trigger migrations looped when more immutable tables are added.
 
+## Phase 10 — Payment webhook intake (2026-12-19)
+
+### Implemented features
+
+- `POST /webhooks/payments` for signed payment-provider events
+- HMAC-SHA256 verification of `X-Signature` against the raw request body
+- Form Request validation for `payment.succeeded` and `payment.refunded`
+- Pending `payment_events` insertion and `ProcessPaymentEventJob` dispatch
+- Duplicate `event_id` handling that returns HTTP 200 without another insert or job
+- Rate limiting and a CSRF exception for this endpoint only
+- Pest coverage for valid events, signatures, duplicates, job dispatch, validation, and rate limiting
+
+### Skipped features
+
+- Contribution updates from payment events
+- Full `ContributionService` processing
+- Queue worker
+- Laravel Event or Listener classes
+- Authentication screens
+- Commit and push
+
+### Technical decisions
+
+- The webhook stays on the web route stack so CSRF can exclude only this endpoint.
+- Signature verification uses the raw body, `WEBHOOK_SECRET`, and `hash_equals()`.
+- Event insertion and database-queue dispatch share one transaction on the default database connection.
+- Duplicate protection uses the unique `event_id` constraint and catches concurrent unique-constraint failures.
+- `QUEUE_CONNECTION` remains `database`. Tests fake the queue and do not process jobs.
+- A throwing `ContributionService` stub exists only so the job type hint can resolve. It does not update contributions.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [ ] Login, registration, and login rate limiting are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Implement `ContributionService::processPaymentEvent()` and start the queue worker.
+- Replace the dummy webhook secret outside local development.
+
 ## Time spent
 
 
@@ -479,5 +536,6 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 7 — Auth and admin middleware | 2026-12-19 | 09:40 PST | 09:42 PST | about 2 minutes |
 | Phase 8 — AllocationRunPolicy for later frontend use | 2026-12-19 | 09:45 PST | 09:46 PST | less than 1 minute |
 | Phase 9 — Simplify immutability migration | 2026-12-19 | 09:51 PST | 09:53 PST | about 2 minutes |
+| Phase 10 — Payment webhook intake | 2026-12-19 | 10:29 PST | 10:31 PST | about 2 minutes |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

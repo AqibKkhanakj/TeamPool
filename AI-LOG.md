@@ -684,6 +684,143 @@ php artisan migrate --force
 
 Result: the immutability migration rolled back and ran again on MySQL. The four allocation triggers were present afterward.
 
+## Phase 10 — Payment webhook intake
+
+- **Date:** 2026-12-19
+- **Started:** 10:29 PST
+- **Ended:** 10:31 PST
+- **Duration:** about 2 minutes
+- **Scope:** Implement `PaymentWebhookService`, the payment webhook endpoint, signature verification, queued job dispatch, and Pest tests. Do not update contributions or start the queue worker.
+
+### Main AI prompt
+
+> Implement PaymentWebhookService according to this structure
+>
+> Create files:
+>
+> app/Services/Payments/PaymentWebhookService.php
+>
+> app/Http/Controllers/PaymentWebhookController.php
+>
+> app/Http/Middleware/VerifyWebhookSignature.php
+>
+> app/Http/Requests/PaymentWebhookRequest.php
+>
+> app/Jobs/ProcessPaymentEventJob.php
+>
+> tests/Feature/PaymentWebhookTest.php
+>
+> Endpoint: POST /webhooks/payments
+>
+> Assignment payload:
+>
+> {
+>     "id": "evt_123",
+>     "type": "payment.succeeded",
+>     "created": 1765400000,
+>     "data": {
+>         "contribution_id": "c_456",
+>         "amount_cents": 2500
+>     }
+> }
+>
+> Implementation:
+>
+> Verify X-Signature using HMAC-SHA256 on the raw request body, WEBHOOK_SECRET from configuration and timing-safe hash_equals(). Reject missing or invalid signatures with HTTP 401. Add a dummy secret to .env.example.
+>
+> Validate all payload fields through Form Request. Support payment.succeeded and payment.refunded. Amounts must be non-negative integer cents.
+>
+> Apply rate limiting and exclude only this endpoint from CSRF verification. No user authentication is required.
+>
+> Implement PaymentWebhookService::receiveEvent() to insert the event into payment_events with pending status.
+>
+> Implement idempotency using the unique event_id constraint. Handle concurrent duplicate requests safely. Duplicate events must return HTTP 200 without another insertion or job dispatch.
+>
+> Use a database transaction for atomic event insertion and database queue insertion on the same connection. Configure QUEUE_CONNECTION=database and ensure enqueueing occurs within the transaction.
+>
+> Create ProcessPaymentEventJob implementing ShouldQueue. Dispatch it from PaymentWebhookService with the internal payment event ID:
+>
+> ProcessPaymentEventJob::dispatch($paymentEvent->id);
+>
+> The job's handle() method will call:
+>
+> public function handle(ContributionService $contributionService): void
+> {
+>     $contributionService->processPaymentEvent($this->paymentEventId);
+> }
+>
+> ContributionService will be implemented in the next phase to process payment events and update contributions. Do not create a separate Laravel Event or Listener.
+>
+> Keep the controller thin and return HTTP 200 immediately after successful event storage and enqueueing.
+>
+> Add Pest tests for valid events, invalid/missing signatures, duplicate events, job dispatch, payload validation and rate limiting. Use Queue::fake().
+>
+> Do not implement ContributionService or update contributions yet. Do not start the queue worker until the next phase.
+
+### Development plan
+
+1. Add webhook configuration, signature middleware, form request validation, route, CSRF exception, and rate limiting.
+2. Store pending payment events idempotently and dispatch `ProcessPaymentEventJob` inside a database transaction.
+3. Add Pest tests with `Queue::fake()`.
+4. Run tests, Pint, and PHPStan, then update the review files.
+
+### Implemented changes
+
+- Added `POST /webhooks/payments` with throttle and HMAC signature middleware. The route does not require authentication.
+- Excluded only `webhooks/payments` from CSRF verification.
+- Verified `X-Signature` with HMAC-SHA256 of the raw body and `hash_equals()`. Missing or invalid signatures return HTTP 401.
+- Added `WEBHOOK_SECRET` to `.env.example` and local `.env`, and mapped it in `config/services.php`.
+- Validated `id`, `type`, `created`, `data.contribution_id`, and `data.amount_cents`. Supported types are `payment.succeeded` and `payment.refunded`. Amounts must be non-negative integers.
+- `PaymentWebhookService::receiveEvent()` inserts a pending `payment_events` row and dispatches `ProcessPaymentEventJob` in one database transaction.
+- Duplicate `event_id` values, including unique-constraint races, return HTTP 200 without another insert or job dispatch.
+- Confirmed local `QUEUE_CONNECTION=database`.
+- Added Pest tests for valid succeeded and refunded events, missing and invalid signatures, duplicates, job dispatch, payload validation, and rate limiting.
+- Added a `ContributionService` stub so the job type hint can resolve. The stub throws if called and does not update contributions.
+
+### Mistakes
+
+- The first implementation followed the requested job signature and omitted `ContributionService`, as requested. PHPStan then failed because `ProcessPaymentEventJob::handle()` type-hinted a class that did not exist.
+
+### Corrections
+
+- Added `app/Services/Payments/ContributionService.php` with `processPaymentEvent()` that throws and does not update contributions. PHPStan then passed with 0 errors.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact tests/Feature/PaymentWebhookTest.php
+```
+
+Result: passed. 9 tests, 106 assertions, 620 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result after the `ContributionService` stub: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 47 tests, 198 assertions, 1120 ms.
+
+The queue worker was not started. Contribution records were not updated.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

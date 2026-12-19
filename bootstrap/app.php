@@ -3,6 +3,7 @@
 use App\Exceptions\AllocationRunException;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\VerifyWebhookSignature;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,11 +26,16 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
+            'webhook.signature' => VerifyWebhookSignature::class,
+        ]);
+
+        $middleware->preventRequestForgery(except: [
+            'webhooks/payments',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->is('admin/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*') || $request->is('admin/*') || $request->is('webhooks/*') || $request->expectsJson(),
         );
 
         $exceptions->render(function (AllocationRunException $exception, Request $request) {
