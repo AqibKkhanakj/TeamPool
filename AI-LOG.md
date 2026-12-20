@@ -1239,6 +1239,409 @@ Result: passed. 65 tests, 274 assertions, 1787 ms.
 
 PHPStan, Pint, TypeScript, frontend build, and browser checks were not run in this phase.
 
+## Phase 15 — Admin allocations page controls (2026-12-20)
+
+### Main prompt
+
+The admin allocation page should have a closed pools dropdown, followed by buttons to create an allocation run, correct an existing run and view history. then run Allocation button to run that pool allocation
+
+### Development plan
+
+1. Limit the allocations dropdown to closed pools.
+2. Add Create allocation run, Correct existing run, and View history buttons.
+3. Add a Run Allocation button that creates or corrects the selected pool run.
+4. Verify with the existing Pest suite, TypeScript, the frontend build, and the browser, then update the review files.
+
+### Implemented changes
+
+- `AllocationPageController` now lists only closed pools and falls back to the first closed pool when the requested pool is missing or still open.
+- The allocations page shows a Closed pool dropdown, then Create allocation run, Correct existing run, and View history.
+- Run Allocation creates a run when Create allocation run is selected, and corrects the current run when Correct existing run is selected.
+- View history shows the selected pool history. Run Allocation stays hidden in that view.
+- Correct existing run remains disabled until a current run exists. Create Run Allocation stays disabled after a current run exists.
+
+### Mistakes
+
+None observed.
+
+### Corrections
+
+None.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 65 tests, 274 assertions, 1698 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Frontend Pest tests were not added.
+
+Browser checks on `http://127.0.0.1:8000`:
+
+- Admin login opened Allocations with the Closed pool dropdown set to Team Pool.
+- The page showed Create allocation run, Correct existing run, View history, and Run Allocation.
+- Correct existing run was disabled before a run existed.
+- Run Allocation created the Team Pool run: 10000 cents split into 2500, 2500, and 5000.
+- Correct existing run accepted the reason `Recalculate after review` and Run Allocation corrected the run.
+- View history listed both runs.
+- Admin Contributions still listed the seeded rows.
+- Fan login opened My Contributions. Visiting `/allocations` as a fan returned 403.
+
+## Phase 16 — Allocation run toasts and processing state (2026-12-20)
+
+### Main prompt
+
+when trigger run allocation make button disable during process and use laravel toast or notification to show sucess or failure after process same toat or notification system.
+
+### Development plan
+
+1. Disable Run Allocation while the create or correct request is in progress.
+2. Show success and failure through one toast component fed by Laravel session flash and validation errors.
+3. Verify with Pest, TypeScript, the frontend build, and the browser, then update the review files.
+
+### Implemented changes
+
+- Run Allocation is disabled during processing and shows `Running...`.
+- Added `AppToast` for success and failure messages.
+- Success still uses Laravel session flash `success`.
+- Allocation run exceptions now flash `error` for Inertia requests.
+- Validation failures such as a missing correction reason appear in the same toast.
+- Removed the previous inline success banner and allocation error text.
+- Inertia requests to admin allocation routes no longer receive plain JSON validation responses.
+
+### Mistakes
+
+- The first browser failure check returned a plain JSON validation response, and Inertia showed its invalid-response modal instead of a toast.
+
+### Corrections
+
+- `shouldRenderJsonWhen` now skips JSON rendering when the request has an `X-Inertia` header.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result after the correction: passed. 65 tests, 274 assertions, 1680 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Frontend Pest tests were not added.
+
+Browser checks on `http://127.0.0.1:8000`:
+
+- Admin login opened Allocations.
+- Correct existing run with an empty reason disabled Run Allocation, showed `Running...`, then showed the toast `The reason field is required.`
+- Correct existing run with `Toast success check` showed the toast `Allocation run corrected.`
+- Admin Contributions still listed the seeded rows.
+
+## Phase 17 — Allocation history line details (2026-12-20)
+
+### Main prompt
+
+view history should show allocation_lines table tablke of the seleted pool as well if have in the table againt htat pool in detail
+
+### Development plan
+
+1. Keep the selected-pool run history.
+2. When that pool has allocation lines, show those lines in a detail table.
+3. Verify with Pest, TypeScript, the frontend build, and the browser, then update the review files.
+
+### Implemented changes
+
+- History line payloads now include line id, allocation run id, athlete, weight, amount, and created time.
+- View history still lists the selected pool's runs.
+- When the selected pool has allocation lines, View history also shows an Allocation lines table with line, run, athlete, weight, amount, run total, reason, and created time.
+
+### Mistakes
+
+None observed.
+
+### Corrections
+
+None.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 65 tests, 274 assertions, 1834 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Frontend Pest tests were not added.
+
+Browser checks on `http://127.0.0.1:8000`:
+
+- Admin View history for Team Pool listed runs 3, 2, and 1.
+- The Allocation lines table showed all 9 Team Pool lines, including athlete, weight, amount, run total, reason, and created time.
+- Create allocation run still showed the current run totals.
+- Admin Contributions still opened.
+
+## Phase 18 — Allocation lines order and pagination (2026-12-20)
+
+### Main prompt
+
+keep table dat assending as per run and apply laravel paginte. 10 records each page in table.
+
+### Development plan
+
+1. Order the allocation lines table by run ascending.
+2. Paginate that table with Laravel at 10 records per page.
+3. Verify with Pest, TypeScript, the frontend build, and the browser, then update the review files.
+
+### Implemented changes
+
+- The allocations page now loads selected-pool allocation lines with Laravel `paginate(10)`.
+- Lines are ordered by `allocation_run_id` ascending, then line id ascending.
+- View history shows Previous and Next controls and the current page range.
+- Pagination keeps the selected pool and the history view.
+
+### Mistakes
+
+None observed.
+
+### Corrections
+
+None.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 65 tests, 274 assertions, 1158 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Frontend Pest tests were not added.
+
+Browser checks on `http://127.0.0.1:8000`:
+
+- View history listed Team Pool lines in run order: run 1, then run 2, then run 3.
+- With 9 lines, the table showed Page 1 of 1 and Previous/Next were disabled.
+- After a correction created run 4, the table had 12 lines.
+- Page 1 showed 10 records, lines 1-10, starting with run 1.
+- Page 2 showed the remaining 2 records, lines 11-12 of run 4.
+- Previous returned to page 1.
+- Admin Contributions still opened.
+
+## Phase 19 — Four-record pagination for contribution tables (2026-12-20)
+
+### Main prompt
+
+each page 4 i did also same pagiate 4 apply on contribution table as well
+
+### Development plan
+
+1. Keep allocation line pagination at 4 records per page.
+2. Apply the same Laravel pagination of 4 records to the contribution tables.
+3. Verify with Pest, TypeScript, the frontend build, and the browser, then update the review files.
+
+### Implemented changes
+
+- Allocation line pagination was already set to `paginate(4)` in `AllocationPageController`.
+- Admin Contributions and fan My Contributions now use Laravel `paginate(4)`.
+- Both contribution tables show Previous and Next controls and the current page range.
+- Fan My Contributions still lists only that fan's paid and refunded rows.
+- `GET /my-contributions` remains the existing unpaginated JSON endpoint.
+
+### Mistakes
+
+None observed.
+
+### Corrections
+
+None.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 65 tests, 274 assertions, 1702 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Frontend Pest tests were not added.
+
+Browser checks on `http://127.0.0.1:8000`:
+
+- Admin Contributions page 1 showed 4 of 6 rows.
+- Admin Contributions page 2 showed the remaining 2 rows.
+- Allocation history page 1 showed 4 of 12 lines and Page 1 of 3.
+- Allocation history page 2 showed lines 5-8 of 12.
+- Fan One My Contributions showed 2 paid rows, Page 1 of 1, and no pending row.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

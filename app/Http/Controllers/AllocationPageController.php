@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AllocationLine;
 use App\Models\AllocationRun;
 use App\Models\Pool;
 use App\Models\User;
@@ -21,9 +22,13 @@ class AllocationPageController extends Controller
         abort_unless($user instanceof User, 401);
         abort_unless($user->can('viewAny', AllocationRun::class), 403);
 
-        $pools = Pool::query()->orderBy('name')->get(['id', 'name', 'period_start', 'period_end']);
+        $pools = Pool::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'period_start', 'period_end'])
+            ->filter(fn (Pool $pool): bool => $pool->isClosed())
+            ->values();
         $selectedPoolId = $request->integer('pool_id') ?: $pools->first()?->id;
-        $selectedPool = $pools->firstWhere('id', $selectedPoolId);
+        $selectedPool = $pools->firstWhere('id', $selectedPoolId) ?? $pools->first();
 
         $currentRun = $selectedPool === null
             ? null
@@ -34,10 +39,41 @@ class AllocationPageController extends Controller
             : $this->allocationRuns->getRunHistory($selectedPool->id);
 
         if ($currentRun !== null) {
-            $currentRun->load(['lines.poolMember:id,name']);
+            $currentRun->load(['lines.poolMember:id,name,weight']);
         }
 
-        $history->each(fn (AllocationRun $run) => $run->load(['lines.poolMember:id,name']));
+        $history->each(fn (AllocationRun $run) => $run->load(['lines.poolMember:id,name,weight']));
+
+        $poolId = $selectedPool?->id;
+        $allocationLines = AllocationLine::query()
+            ->whereHas('allocationRun', function ($query) use ($poolId): void {
+                if ($poolId === null) {
+                    $query->whereRaw('0 = 1');
+
+                    return;
+                }
+
+                $query->where('pool_id', $poolId);
+            })
+            ->with(['poolMember:id,name,weight', 'allocationRun:id,total_cents,reason'])
+            ->orderBy('allocation_run_id')
+            ->orderBy('id')
+            ->paginate(4)
+            ->withQueryString()
+            ->appends([
+                'pool_id' => $poolId,
+                'view' => 'history',
+            ])
+            ->through(fn (AllocationLine $line): array => [
+                'id' => $line->id,
+                'allocation_run_id' => $line->allocation_run_id,
+                'athlete' => $line->poolMember->name,
+                'weight' => $line->poolMember->weight,
+                'amount_cents' => $line->amount_cents,
+                'run_total_cents' => $line->allocationRun->total_cents,
+                'reason' => $line->allocationRun->reason,
+                'created_at' => $line->created_at?->toDateTimeString(),
+            ]);
 
         return Inertia::render('Allocations/Index', [
             'pools' => $pools->map(fn (Pool $pool): array => [
@@ -48,6 +84,8 @@ class AllocationPageController extends Controller
             'selectedPoolId' => $selectedPool?->id,
             'currentRun' => $currentRun === null ? null : $this->runPayload($user, $currentRun),
             'history' => $history->map(fn (AllocationRun $run): array => $this->runPayload($user, $run))->values(),
+            'allocationLines' => $allocationLines,
+            'historyView' => $request->query('view') === 'history' || $request->integer('page') > 1,
             'allocationCan' => [
                 'create' => $user->can('create', AllocationRun::class),
                 'viewAny' => $user->can('viewAny', AllocationRun::class),
@@ -64,8 +102,12 @@ class AllocationPageController extends Controller
 
         foreach ($run->lines as $line) {
             $lines[] = [
+                'id' => $line->id,
+                'allocation_run_id' => $line->allocation_run_id,
                 'athlete' => $line->poolMember->name,
+                'weight' => $line->poolMember->weight,
                 'amount_cents' => $line->amount_cents,
+                'created_at' => $line->created_at?->toDateTimeString(),
             ];
         }
 

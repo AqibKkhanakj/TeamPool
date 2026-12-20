@@ -747,6 +747,271 @@ Current starter-kit observations, not a completed TeamPool security review:
 
 - Add frontend Pest tests later if they are requested.
 
+## Phase 15 — Admin allocations page controls (2026-12-20)
+
+### Implemented features
+
+- Closed-pool dropdown on the admin allocations page
+- Create allocation run, Correct existing run, and View history buttons
+- Run Allocation button for creating or correcting the selected pool run
+
+### Skipped features
+
+- Frontend Pest tests
+- Open pools in the allocations dropdown
+- New allocation backend rules
+- Commit and push
+
+### Technical decisions
+
+- The dropdown lists only pools whose period has ended.
+- Create allocation run and Correct existing run choose the action. Run Allocation submits that action.
+- View history only displays existing runs for the selected closed pool.
+- Existing create and correct endpoints remain the write path.
+- AllocationRunPolicy still controls create, correct, and history visibility.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 16 — Allocation run toasts and processing state (2026-12-20)
+
+### Implemented features
+
+- Run Allocation disabled while a create or correct request is processing
+- Shared toast for allocation success and failure messages
+
+### Skipped features
+
+- Frontend Pest tests
+- A third-party toast package
+- Laravel database or mail notifications
+- Commit and push
+
+### Technical decisions
+
+- Toasts read Laravel session flash `success` and `error`, plus Inertia validation errors.
+- Allocation run exceptions flash `error` for Inertia requests.
+- JSON clients still receive JSON validation and allocation errors.
+- Inertia admin requests keep redirect and error-bag responses so the toast can render.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 17 — Allocation history line details (2026-12-20)
+
+### Implemented features
+
+- View history shows the selected pool's allocation lines in a detail table when lines exist
+
+### Skipped features
+
+- Frontend Pest tests
+- Allocation lines for pools other than the selected closed pool
+- Commit and push
+
+### Technical decisions
+
+- History remains scoped to the selected closed pool.
+- Line details come from the existing history payload, with athlete name and weight from the related pool member.
+- The allocation lines table is shown only when the selected pool has lines.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 18 — Allocation lines order and pagination (2026-12-20)
+
+### Implemented features
+
+- Allocation lines table ordered by run ascending
+- Laravel pagination of 10 allocation line records per page
+
+### Skipped features
+
+- Frontend Pest tests
+- Pagination of the run history list
+- Commit and push
+
+### Technical decisions
+
+- Pagination uses Laravel `paginate(10)` on `allocation_lines` for the selected pool.
+- Table order is `allocation_run_id` ascending, then line id ascending.
+- Pagination links keep `pool_id` and `view=history` so the history table stays open.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 19 — Four-record pagination for contribution tables (2026-12-20)
+
+### Implemented features
+
+- Allocation lines table pagination at 4 records per page
+- Admin and fan contribution tables paginated at 4 records per page
+
+### Skipped features
+
+- Frontend Pest tests
+- Pagination of `GET /my-contributions`
+- Commit and push
+
+### Technical decisions
+
+- Contribution tables use the same Laravel pagination size as the allocation lines table.
+- Fan contribution pages still exclude pending rows and stay scoped to the signed-in fan.
+- The JSON fan contributions endpoint is unchanged.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
 ## Time spent
 
 
@@ -773,5 +1038,10 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 12 — Fan contributions endpoint | 2026-12-19 | 10:59 PST | 11:00 PST | about 2 minutes |
 | Phase 13 — Login and role-based dashboard | 2026-12-20 | 01:16 PST | 01:30 PST | about 14 minutes |
 | Phase 14 — Remove frontend tests | 2026-12-20 | 01:39 PST | 01:40 PST | about 1 minute |
+| Phase 15 — Admin allocations page controls | 2026-12-20 | 02:01 PST | 02:04 PST | about 3 minutes |
+| Phase 16 — Allocation run toasts and processing state | 2026-12-20 | 02:08 PST | 02:11 PST | about 3 minutes |
+| Phase 17 — Allocation history line details | 2026-12-20 | 02:11 PST | 02:13 PST | about 2 minutes |
+| Phase 18 — Allocation lines order and pagination | 2026-12-20 | 02:14 PST | 02:16 PST | about 2 minutes |
+| Phase 19 — Four-record pagination for contribution tables | 2026-12-20 | 02:18 PST | 02:20 PST | about 2 minutes |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

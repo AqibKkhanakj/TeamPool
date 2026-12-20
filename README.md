@@ -154,6 +154,8 @@ Current flow:
 1. Open `/` and sign in at `/login`.
 2. Admins land on Allocations. Fans land on My Contributions.
 3. The sidebar shows Allocations and Contributions for admins, and My Contributions for fans.
+4. On Allocations, choose a closed pool, then Create allocation run, Correct existing run, or View history. Use Run Allocation to create or correct the selected pool run. The button stays disabled while the request is running. Success and failure messages appear as toasts from Laravel session flash and validation errors. View history lists the selected pool's runs and, when present, a detail table of that pool's allocation lines. The table is ordered by run ascending and uses Laravel pagination with 4 records per page.
+5. Contributions and My Contributions tables also use Laravel pagination with 4 records per page.
 
 Admin allocation-run endpoints require `auth` and `admin` middleware. `GET /my-contributions` requires `auth` and `fan` middleware. JSON requests from guests receive `401`. Users without the required role receive `403`.
 

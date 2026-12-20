@@ -38,12 +38,18 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->is('admin/*') || $request->is('webhooks/*') || $request->is('my-contributions') || $request->expectsJson(),
+            fn (Request $request) => ! $request->header('X-Inertia') && (
+                $request->is('api/*')
+                || $request->is('admin/*')
+                || $request->is('webhooks/*')
+                || $request->is('my-contributions')
+                || $request->expectsJson()
+            ),
         );
 
         $exceptions->render(function (AllocationRunException $exception, Request $request) {
             if ($request->header('X-Inertia')) {
-                return back()->withErrors(['allocation' => $exception->getMessage()]);
+                return back()->with('error', $exception->getMessage());
             }
 
             if ($request->is('admin/*') || $request->expectsJson()) {

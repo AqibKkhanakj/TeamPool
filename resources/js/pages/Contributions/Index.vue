@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 
 type ContributionRow = {
     amount_cents: number;
@@ -10,13 +10,32 @@ type ContributionRow = {
     fan_name?: string;
 };
 
-defineProps<{
-    contributions: ContributionRow[];
+type ContributionPage = {
+    data: ContributionRow[];
+    current_page: number;
+    last_page: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    from: number | null;
+    to: number | null;
+    total: number;
+};
+
+const props = defineProps<{
+    contributions: ContributionPage;
     showFanName: boolean;
 }>();
 
 const page = usePage();
 const title = page.props.auth.user?.role === 'fan' ? 'My Contributions' : 'Contributions';
+
+function goToPage(url: string | null): void {
+    if (!url) {
+        return;
+    }
+
+    router.get(url, {}, { preserveState: true, preserveScroll: true });
+}
 </script>
 
 <template>
@@ -34,7 +53,7 @@ const title = page.props.auth.user?.role === 'fan' ? 'My Contributions' : 'Contr
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-if="contributions.length === 0">
+                    <tr v-if="contributions.data.length === 0">
                         <td
                             class="px-4 py-6 text-slate-500"
                             :colspan="showFanName ? 5 : 4"
@@ -43,7 +62,7 @@ const title = page.props.auth.user?.role === 'fan' ? 'My Contributions' : 'Contr
                         </td>
                     </tr>
                     <tr
-                        v-for="(contribution, index) in contributions"
+                        v-for="(contribution, index) in contributions.data"
                         :key="`${contribution.date}-${contribution.amount_cents}-${index}`"
                         class="border-t border-slate-100"
                     >
@@ -55,6 +74,31 @@ const title = page.props.auth.user?.role === 'fan' ? 'My Contributions' : 'Contr
                     </tr>
                 </tbody>
             </table>
+            <div
+                v-if="contributions.total > 0"
+                class="flex flex-wrap items-center gap-3 border-t border-slate-100 px-4 py-3 text-sm"
+            >
+                <button
+                    type="button"
+                    class="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-60"
+                    :disabled="!contributions.prev_page_url"
+                    @click="goToPage(contributions.prev_page_url)"
+                >
+                    Previous
+                </button>
+                <span>
+                    Page {{ contributions.current_page }} of {{ contributions.last_page }}
+                    · {{ contributions.from }}-{{ contributions.to }} of {{ contributions.total }}
+                </span>
+                <button
+                    type="button"
+                    class="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-60"
+                    :disabled="!contributions.next_page_url"
+                    @click="goToPage(contributions.next_page_url)"
+                >
+                    Next
+                </button>
+            </div>
         </div>
     </AppLayout>
 </template>
