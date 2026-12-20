@@ -8,5 +8,5 @@ test('returns a successful response', function () {
     $response = $this->get($url);
 
     // Assert
-    $response->assertOk();
+    $response->assertRedirect('/login');
 });

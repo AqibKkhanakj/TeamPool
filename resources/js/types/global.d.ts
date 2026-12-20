@@ -19,7 +19,13 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
-            sidebarOpen: boolean;
+            can: {
+                viewAllocations: boolean;
+                createAllocation: boolean;
+            };
+            flash: {
+                success?: string | null;
+            };
             [key: string]: unknown;
         };
     }

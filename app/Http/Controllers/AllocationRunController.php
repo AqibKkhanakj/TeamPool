@@ -9,22 +9,24 @@ use App\Models\Pool;
 use App\Models\User;
 use App\Services\Allocation\AllocationRunService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class AllocationRunController extends Controller
 {
     public function __construct(private AllocationRunService $allocationRuns) {}
 
-    public function store(StoreAllocationRunRequest $request): JsonResponse
+    public function store(StoreAllocationRunRequest $request): JsonResponse|RedirectResponse
     {
         $run = $this->allocationRuns->createRun(
             $request->integer('pool_id'),
             $this->authenticatedUser($request->user()),
         );
 
-        return response()->json($run, 201);
+        return $this->allocationResponse($request, $run, 'Allocation run created.');
     }
 
-    public function correct(CorrectAllocationRunRequest $request, AllocationRun $run): JsonResponse
+    public function correct(CorrectAllocationRunRequest $request, AllocationRun $run): JsonResponse|RedirectResponse
     {
         $correctedRun = $this->allocationRuns->correctRun(
             $run->id,
@@ -32,7 +34,7 @@ class AllocationRunController extends Controller
             $request->string('reason')->toString(),
         );
 
-        return response()->json($correctedRun, 201);
+        return $this->allocationResponse($request, $correctedRun, 'Allocation run corrected.');
     }
 
     public function current(Pool $pool): JsonResponse
@@ -58,5 +60,14 @@ class AllocationRunController extends Controller
         abort_unless($user instanceof User, 401);
 
         return $user;
+    }
+
+    private function allocationResponse(Request $request, AllocationRun $run, string $message): JsonResponse|RedirectResponse
+    {
+        if ($request->header('X-Inertia')) {
+            return back()->with('success', $message);
+        }
+
+        return response()->json($run, 201);
     }
 }

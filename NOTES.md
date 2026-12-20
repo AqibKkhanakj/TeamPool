@@ -632,6 +632,121 @@ Current starter-kit observations, not a completed TeamPool security review:
 - Add a Vue page that consumes `GET /my-contributions`.
 - Add authentication screens.
 
+## Phase 13 — Login and role-based dashboard (2026-12-20)
+
+### Implemented features
+
+- Session login and logout
+- Dashboard layout with sidebar and header components
+- Role-based sidebar links
+- Fan My Contributions page
+- Admin Allocations and Contributions pages
+- Allocation create and correct buttons gated by `AllocationRunPolicy`
+
+### Skipped features
+
+- Registration and password reset
+- Additional sidebar modules beyond Allocations and Contributions
+- Full demo database seed during browser verification
+- Commit and push
+
+### Technical decisions
+
+- Login uses the existing users table and Laravel session guard.
+- Guests are redirected to `/login`. Authenticated users visiting login are redirected to `/dashboard`.
+- `/dashboard` sends admins to `/allocations` and fans to `/contributions`.
+- Sidebar items are defined in one component so later modules can be added in the same list.
+- Shared Inertia props include the user role and allocation policy booleans.
+- Allocation page buttons read `allocationCan` and per-run `can_correct` / `can_view` flags.
+- Styling uses Tailwind. Icons use `@lucide/vue`, the current Lucide Vue package used by shadcn-style UIs.
+- The login form is a dedicated Vue component.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add more sidebar modules as they are implemented.
+- Add registration only if a later request requires it.
+- Seed the full demo dataset before a complete allocation walkthrough.
+
+## Phase 14 — Remove frontend tests (2026-12-20)
+
+### Implemented features
+
+- Removed the login and dashboard Pest tests.
+
+### Skipped features
+
+- Frontend tests for login, dashboard, and role-based pages
+- New frontend or backend behavior
+- Commit and push
+
+### Technical decisions
+
+- Login, dashboard, and Vue pages remain in the application.
+- Backend Pest tests remain, including allocation, webhook, contribution, and fan-contribution coverage.
+- `tests/Feature/ExampleTest.php` remains as the home-route smoke test.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
 ## Time spent
 
 
@@ -656,5 +771,7 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 10 — Payment webhook intake | 2026-12-19 | 10:29 PST | 10:31 PST | about 2 minutes |
 | Phase 11 — Contribution payment processing | 2026-12-19 | 10:46 PST | 10:48 PST | about 2 minutes |
 | Phase 12 — Fan contributions endpoint | 2026-12-19 | 10:59 PST | 11:00 PST | about 2 minutes |
+| Phase 13 — Login and role-based dashboard | 2026-12-20 | 01:16 PST | 01:30 PST | about 14 minutes |
+| Phase 14 — Remove frontend tests | 2026-12-20 | 01:39 PST | 01:40 PST | about 1 minute |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

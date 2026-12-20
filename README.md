@@ -1,6 +1,6 @@
 # TeamPool
 
-TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, payment webhook intake, contribution processing from queued payment events, and the fan contributions endpoint are in place. Authentication screens are not implemented yet.
+TeamPool is a Laravel and Vue application for team pools, fan contributions, and allocation of paid funds to athletes. The database foundation, weighted allocation calculator, admin allocation-run endpoints, payment webhook intake, contribution processing, fan contributions, login, and a role-based dashboard are in place.
 
 ## Requirements
 
@@ -137,7 +137,7 @@ Demo accounts use the password `password`:
 | Fan One | `fan.one@example.com` | fan |
 | Fan Two | `fan.two@example.com` | fan |
 
-These credentials are for local development only. The current application has no login page.
+These credentials are for local development only. Sign in at `/login`.
 
 ## Running the application
 
@@ -151,11 +151,13 @@ This runs `php artisan dev`. The default application URL is `http://localhost:80
 
 Current flow:
 
-1. Open `/` for the welcome page.
+1. Open `/` and sign in at `/login`.
+2. Admins land on Allocations. Fans land on My Contributions.
+3. The sidebar shows Allocations and Contributions for admins, and My Contributions for fans.
 
-Admin allocation-run endpoints require `auth` and `admin` middleware. `GET /my-contributions` requires `auth` and `fan` middleware. There is no login screen yet, so these routes are exercised through tests with `actingAs()`. JSON requests from guests receive `401`. Users without the required role receive `403`.
+Admin allocation-run endpoints require `auth` and `admin` middleware. `GET /my-contributions` requires `auth` and `fan` middleware. JSON requests from guests receive `401`. Users without the required role receive `403`.
 
-`AllocationRunPolicy` is available for the later Vue and Inertia frontend. It will supply booleans for create, correct, view, and history actions. Route protection still uses middleware.
+`AllocationRunPolicy` supplies frontend booleans for create, correct, view, and history actions. Route protection still uses middleware.
 
 `POST /webhooks/payments` accepts payment-provider events. It does not require a user login. The request must include an `X-Signature` header containing the HMAC-SHA256 hex digest of the raw body, using `WEBHOOK_SECRET`. Valid events are stored as pending `payment_events` and queued. Duplicate `event_id` values return HTTP 200 without another insert or job. `ProcessPaymentEventJob` then calls `ContributionService` to mark matching contributions paid or refunded.
 
@@ -173,6 +175,12 @@ php artisan queue:work
 | GET | `/admin/pools/{pool}/allocation-runs/history` | Read run history |
 | POST | `/webhooks/payments` | Accept a signed payment webhook |
 | GET | `/my-contributions` | List the authenticated fan's paid and refunded contributions |
+| GET | `/login` | Show the login form |
+| POST | `/login` | Sign in |
+| POST | `/logout` | Sign out |
+| GET | `/dashboard` | Redirect to the role home page |
+| GET | `/allocations` | Admin allocation dashboard |
+| GET | `/contributions` | Role-based contributions page |
 
 ## Testing
 

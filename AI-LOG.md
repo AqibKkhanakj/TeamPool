@@ -1098,6 +1098,147 @@ Result: passed.
 
 No browser check was performed. This phase added a JSON backend endpoint only.
 
+## Phase 13 — Login and role-based dashboard
+
+- **Date:** 2026-12-20
+- **Started:** 01:16 PST
+- **Ended:** 01:30 PST
+- **Duration:** about 14 minutes
+- **Scope:** Add session login, a dashboard layout with sidebar and header, role-based module links, contribution and allocation pages, and allocation policy flags for frontend buttons.
+
+### Main AI prompt
+
+> Use the existing authentication and make login then dashboard layout. Display sidebar options according to the logged-in user's role. for fan side bar component having My Contributions option on click opens the contribution page of the fan in body dynamic.
+> Make sidebar and header compoents and in side bar we can add other modules links with the pessage of time.
+> so far make side bar with
+> Allocations
+> Contributions
+> admin have access both but fan has only Contributions access
+> apply policy allocation run on front end buttons. make simple vue front end. use overall tailwind for styling, schdcn for icons or consitantly make login form also a compoent form.
+
+### Development plan
+
+1. Add session login and logout on top of the existing users table.
+2. Add Inertia dashboard pages with shared sidebar and header components.
+3. Show Allocations to admins and Contributions to both roles, using `AllocationRunPolicy` for buttons.
+4. Verify with Pest, TypeScript, and the browser, then update the review files.
+
+### Implemented changes
+
+- Added `/login`, `/logout`, and `/dashboard` using Laravel session authentication.
+- Added a `LoginForm` component and Lucide icons from `@lucide/vue`.
+- Added `AppSidebar`, `AppHeader`, and `AppLayout`.
+- Sidebar links are role-based: admins see Allocations and Contributions; fans see My Contributions.
+- Added Inertia pages for contributions and allocations.
+- Allocation create and correct buttons use `AllocationRunPolicy` flags from the backend.
+- Existing JSON allocation and fan-contribution endpoints remain in place.
+
+### Mistakes
+
+- The first Pest run failed because the Vite manifest did not yet include the new Inertia pages.
+- The allocations page used a `can` prop that overrode the shared `can.viewAllocations` value.
+- Allocation form error types did not include the `allocation` error key.
+- `lucide-vue-next` was installed first and reported as deprecated.
+
+### Corrections
+
+- Ran `npm run build` so the new pages were present in the Vite manifest.
+- Renamed the page prop to `allocationCan`.
+- Read allocation errors from shared Inertia errors.
+- Replaced `lucide-vue-next` with `@lucide/vue`.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result after the corrections: passed. 74 tests, 346 assertions, 1706 ms.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Browser checks on `http://127.0.0.1:8000`:
+
+- `/login` rendered the sign-in form.
+- Invalid credentials showed `These credentials do not match our records.`
+- Guests visiting `/dashboard` or `/contributions` were redirected to `/login`.
+- Admin login showed Allocations and Contributions. The allocations page showed the Create allocation button.
+- Fan login showed only My Contributions. Visiting `/allocations` as a fan returned 403.
+- Logout returned to the login page.
+
+The local `team_pool` database was created and migrated for the browser check. Full demo seeding was skipped. Two login users were created for the browser session.
+
+## Phase 14 — Remove frontend tests (2026-12-20)
+
+### Main prompt
+
+no need test for front end forr now remvoe test of it.
+
+### Development plan
+
+1. Remove the login and dashboard Pest tests added with the frontend.
+2. Leave backend tests in place.
+3. Re-run the remaining Pest suite and update the review files.
+
+### Implemented changes
+
+- Deleted `tests/Feature/AuthenticationTest.php`.
+- Deleted `tests/Feature/DashboardPagesTest.php`.
+- Removed those files from the README testing commands.
+- Left backend tests, including `tests/Feature/ExampleTest.php`, unchanged.
+
+### Mistakes
+
+None observed.
+
+### Corrections
+
+None.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 65 tests, 274 assertions, 1787 ms.
+
+PHPStan, Pint, TypeScript, frontend build, and browser checks were not run in this phase.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

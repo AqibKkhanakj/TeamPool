@@ -4,7 +4,7 @@ These instructions apply to AI agents working in this repository.
 
 ## Project state
 
-TeamPool currently has the database foundation, `AllocationService`, admin allocation-run persistence, payment webhook intake, contribution processing from queued payment events, and a fan contributions endpoint. Do not assume authentication screens exist unless they are present in the code.
+TeamPool currently has the database foundation, `AllocationService`, admin allocation-run persistence, payment webhook intake, contribution processing from queued payment events, a fan contributions endpoint, login, and a role-based dashboard.
 
 ## Scope
 

@@ -23,7 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        $middleware->redirectGuestsTo('/');
+        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectUsersTo('/dashboard');
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
@@ -41,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (AllocationRunException $exception, Request $request) {
+            if ($request->header('X-Inertia')) {
+                return back()->withErrors(['allocation' => $exception->getMessage()]);
+            }
+
             if ($request->is('admin/*') || $request->expectsJson()) {
                 return response()->json(['message' => $exception->getMessage()], 422);
             }
