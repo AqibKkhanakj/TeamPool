@@ -198,7 +198,7 @@ function isCurrentRun(run: AllocationRun): boolean {
                         :disabled="isProcessing"
                         @click="selectAction('create')"
                     >
-                        Create allocation run
+                        Run allocation
                     </button>
                     <button
                         type="button"
@@ -206,7 +206,7 @@ function isCurrentRun(run: AllocationRun): boolean {
                         :disabled="!currentRun?.can_correct || isProcessing"
                         @click="selectAction('correct')"
                     >
-                        Correct existing run
+                        Rerun existing allocation
                     </button>
                     <button
                         v-if="allocationCan.viewAny"
@@ -244,35 +244,11 @@ function isCurrentRun(run: AllocationRun): boolean {
                     :disabled="isProcessing || !canRunAllocation"
                     @click="runAllocation"
                 >
-                    {{ isProcessing ? 'Running...' : 'Run Allocation' }}
+                    {{ isProcessing ? 'Running...' : 'Confirm' }}
                 </button>
             </div>
 
-            <section
-                v-if="selectedAction !== 'history' && allocationCan.viewAny"
-                class="panel p-4"
-            >
-                <h2 class="mb-3 text-base font-semibold text-ink">
-                    Current run
-                </h2>
-                <p v-if="!currentRun" class="text-sm text-muted">
-                    No current allocation run.
-                </p>
-                <div v-else-if="currentRun.can_view" class="space-y-3">
-                    <p class="text-sm text-muted">
-                        Total: {{ currentRun.total_cents }} cents
-                    </p>
-                    <ul class="space-y-1 text-sm">
-                        <li
-                            v-for="line in currentRun.lines"
-                            :key="line.athlete"
-                        >
-                            {{ line.athlete }}: {{ line.amount_cents }} cents
-                        </li>
-                    </ul>
-                </div>
-            </section>
-
+            
             <section
                 v-if="selectedAction === 'history' && allocationCan.viewAny"
                 class="panel space-y-4 p-4"
