@@ -1777,6 +1777,41 @@ Result: passed.
 
 TypeScript, frontend build, PHPStan, browser checks, `php artisan webhook:simulate` against the live app, and the queue worker were not run in this phase.
 
+## Phase 22 — Business flow documentation (2026-12-20)
+
+### Main prompt
+
+make a file as Notes.md, same made app business logic flow .md and defined this logic app overall hirarchy logic in it as below: for devlopers understadning of project flow
+
+The prompt then listed TeamPool business flow sections for authentication, webhook processing, background processing, allocation calculation, admin allocations, fan contributions, and the project architecture.
+
+### Development plan
+
+1. Review the current services, routes, seeders, and pages.
+2. Create a developer markdown file that follows the requested business-flow outline.
+3. Keep the document aligned with the implemented application behavior.
+4. Link the new file from `README.md`.
+5. Append this phase to `AI-LOG.md` and `NOTES.md`.
+
+### Implemented changes
+
+- Created `APP-BUSINESS-LOGIC-FLOW.md` for developer understanding of the project flow.
+- Documented authentication, seed data, webhook processing, background contribution processing, allocation calculation, admin allocations, and fan contributions.
+- Documented the overall hierarchy, five business services, seven business tables, and the Laravel, Vue, Inertia, MySQL, and Pest architecture.
+- Linked the new file from `README.md`.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Pest, TypeScript, frontend build, PHPStan, browser checks, and application commands were not run in this phase. This phase added documentation only.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

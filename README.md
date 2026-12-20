@@ -149,6 +149,8 @@ composer run dev
 
 This runs `php artisan dev`. The default application URL is `http://localhost:8000`.
 
+Developer overview of the business flow: [APP-BUSINESS-LOGIC-FLOW.md](APP-BUSINESS-LOGIC-FLOW.md).
+
 Current flow:
 
 1. Open `/` and sign in at `/login`.
@@ -242,5 +244,6 @@ These files record setup, AI usage, and development history:
 - [.cursor/rules/](.cursor/rules/) — Cursor-specific instructions
 - [AI-LOG.md](AI-LOG.md) — main AI prompts, development plan, mistakes, and corrections
 - [NOTES.md](NOTES.md) — implemented and skipped features, decisions, security checklist, future improvements, and time spent
+- [APP-BUSINESS-LOGIC-FLOW.md](APP-BUSINESS-LOGIC-FLOW.md) — business flow and overall application hierarchy for developers
 
 Keep those files updated as development continues so the recorded history stays complete.
