@@ -9,11 +9,14 @@ defineProps<{
 </script>
 
 <template>
-    <div class="flex min-h-screen bg-slate-50 text-slate-900">
-        <AppSidebar />
-        <div class="flex min-w-0 flex-1 flex-col">
-            <AppHeader :title="title" />
-            <main class="flex-1 p-6">
+    <div class="flex min-h-screen flex-col bg-app text-ink">
+        <AppHeader />
+        <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+            <AppSidebar />
+            <main class="min-w-0 flex-1 p-4 sm:p-6">
+                <h1 class="mb-4 text-xl font-semibold text-ink sm:mb-6">
+                    {{ title }}
+                </h1>
                 <slot />
             </main>
         </div>

@@ -14,6 +14,11 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        color:
+            typeof document === 'undefined'
+                ? '#93d962'
+                : getComputedStyle(document.documentElement)
+                      .getPropertyValue('--brand')
+                      .trim() || '#93d962',
     },
 });

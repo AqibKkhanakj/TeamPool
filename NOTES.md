@@ -1166,6 +1166,225 @@ Current starter-kit observations, not a completed TeamPool security review:
 
 - Add frontend Pest tests later if they are requested.
 
+## Phase 23 — Global branding and UI styling (2026-12-20)
+
+### Implemented features
+
+- Global brand color `#93d962` and background `#f8f8f8`
+- Reusable logo on the login page, sidebar, and header
+- Consistent styling for login, dashboards, forms, dropdowns, tables, buttons, and toasts
+- Responsive stacked layout on small screens
+
+### Skipped features
+
+- Backend or business-logic changes
+- New modal components, because the current UI has no modals
+- Frontend Pest tests
+- Commit and push
+
+### Technical decisions
+
+- Brand and background colors live in CSS variables and Tailwind theme tokens.
+- Shared classes such as `btn-primary`, `field-control`, `panel`, and `data-table` reuse those tokens.
+- The provided logo is served from `public/images/logo.png` through `AppLogo`.
+- The logo sits on a dark background because its wordmark is nearly white.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 24 — Header, sidebar, and form UI improvements (2026-12-20)
+
+### Implemented features
+
+- Primary dark color `#0A090B` in the global theme
+- Full-width header with the sidebar below it
+- Single logo with app name on the left and user information plus logout on the right
+- Page titles in the main content area
+- Input placeholders and password visibility toggle
+
+### Skipped features
+
+- Backend or business-logic changes
+- Frontend Pest tests
+- Commit and push
+
+### Technical decisions
+
+- `#0A090B` is stored as `--dark` and reused through Tailwind `dark` tokens.
+- Hybrid green remains the primary brand color.
+- `AppLogo` is unframed on the dark header and framed on the light login page.
+- Page titles moved from the header into `AppLayout` main content.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 25 — Allocation history cards (2026-12-20)
+
+### Implemented features
+
+- Allocation history cards stacked vertically
+- Current-run highlight and superseded-run neutral styling
+- Empty history state with a history icon
+- Run ID, status, total cents, creation date, correction reason, and superseded run reference on each card
+
+### Skipped features
+
+- Allocation lines table changes
+- Pagination changes
+- Allocation business-logic changes
+- Frontend Pest tests
+- Commit and push
+
+### Technical decisions
+
+- History cards reuse the existing newest-first history payload.
+- Current status is derived by comparing each history run with the current run.
+- `supersedes_id` was added to the allocations page payload for display only.
+- Missing reason or superseded-run values display as `—`.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 26 — ChevronDown dropdown icon (2026-12-20)
+
+### Implemented features
+
+- `ChevronDown` icon on the closed-pool dropdown
+
+### Skipped features
+
+- Backend or business-logic changes
+- Frontend Pest tests
+- Commit and push
+
+### Technical decisions
+
+- The native select arrow is hidden with `appearance-none`.
+- The Lucide icon is decorative and does not receive pointer events.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
 ## Time spent
 
 
@@ -1200,5 +1419,9 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 20 — webhook:simulate Artisan command | 2026-12-20 | 02:43 PST | 02:44 PST | about 1 minute |
 | Phase 21 — Pest tests for webhook:simulate | 2026-12-20 | 03:05 PST | 03:07 PST | about 2 minutes |
 | Phase 22 — Business flow documentation | 2026-12-20 | 03:17 PST | 03:17 PST | less than 1 minute |
+| Phase 23 — Global branding and UI styling | 2026-12-20 | 03:40 PST | 03:43 PST | about 3 minutes |
+| Phase 24 — Header, sidebar, and form UI improvements | 2026-12-20 | 03:48 PST | 03:51 PST | about 3 minutes |
+| Phase 25 — Allocation history cards | 2026-12-20 | 03:56 PST | 03:58 PST | about 2 minutes |
+| Phase 26 — ChevronDown dropdown icon | 2026-12-20 | 04:04 PST | 04:05 PST | about 1 minute |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

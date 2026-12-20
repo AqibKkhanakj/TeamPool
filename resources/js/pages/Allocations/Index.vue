@@ -2,6 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { History, ChevronDown } from '@lucide/vue';
 
 type PoolOption = {
     id: number;
@@ -35,6 +36,7 @@ type AllocationRun = {
     id: number;
     total_cents: number;
     reason: string | null;
+    supersedes_id: number | null;
     created_at: string | null;
     can_view: boolean;
     can_correct: boolean;
@@ -57,17 +59,21 @@ const props = defineProps<{
 }>();
 
 const selectedPoolId = ref(props.selectedPoolId);
-const selectedAction = ref<AllocationAction>(props.historyView ? 'history' : 'create');
+const selectedAction = ref<AllocationAction>(
+    props.historyView ? 'history' : 'create',
+);
 const createForm = useForm({
     pool_id: props.selectedPoolId,
 });
 const correctForm = useForm({
     reason: '',
 });
-const isProcessing = computed(() => createForm.processing || correctForm.processing);
+const isProcessing = computed(
+    () => createForm.processing || correctForm.processing,
+);
 
-const selectedPool = computed(() =>
-    props.pools.find((pool) => pool.id === selectedPoolId.value) ?? null,
+const selectedPool = computed(
+    () => props.pools.find((pool) => pool.id === selectedPoolId.value) ?? null,
 );
 
 const canRunAllocation = computed(() => {
@@ -144,9 +150,11 @@ function runAllocation(): void {
 }
 
 function actionButtonClass(action: AllocationAction): string {
-    return selectedAction.value === action
-        ? 'rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white'
-        : 'rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50';
+    return selectedAction.value === action ? 'btn-primary' : 'btn-secondary';
+}
+
+function isCurrentRun(run: AllocationRun): boolean {
+    return props.currentRun?.id === run.id;
 }
 </script>
 
@@ -154,25 +162,32 @@ function actionButtonClass(action: AllocationAction): string {
     <Head title="Allocations" />
     <AppLayout title="Allocations">
         <div class="space-y-6">
-            <div class="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+            <div class="panel space-y-4 p-4">
                 <div>
-                    <label for="pool" class="mb-1 block text-sm font-medium text-slate-700">
-                        Closed pool
-                    </label>
-                    <select
-                        id="pool"
-                        v-model="selectedPoolId"
-                        class="rounded-md border border-slate-300 px-3 py-2 text-sm"
-                        :disabled="pools.length === 0 || isProcessing"
-                        @change="changePool"
-                    >
-                        <option v-if="pools.length === 0" :value="null">
-                            No closed pools
-                        </option>
-                        <option v-for="pool in pools" :key="pool.id" :value="pool.id">
-                            {{ pool.name }}
-                        </option>
-                    </select>
+                    <label for="pool" class="field-label"> Closed pool </label>
+                    <div class="relative max-w-md">
+                        <select
+                            id="pool"
+                            v-model="selectedPoolId"
+                            class="field-control appearance-none pr-10"
+                            :disabled="pools.length === 0 || isProcessing"
+                            @change="changePool"
+                        >
+                            <option v-if="pools.length === 0" :value="null">
+                                No closed pools
+                            </option>
+                            <option
+                                v-for="pool in pools"
+                                :key="pool.id"
+                                :value="pool.id"
+                            >
+                                {{ pool.name }}
+                            </option>
+                        </select>
+                        <ChevronDown
+                            class="pointer-events-none absolute top-2.5 right-3 h-4 w-4 text-muted"
+                        />
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap gap-3">
@@ -209,14 +224,15 @@ function actionButtonClass(action: AllocationAction): string {
                     class="max-w-md"
                     @submit.prevent="runAllocation"
                 >
-                    <label for="reason" class="mb-1 block text-sm font-medium text-slate-700">
+                    <label for="reason" class="field-label">
                         Correction reason
                     </label>
                     <input
                         id="reason"
                         v-model="correctForm.reason"
                         type="text"
-                        class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                        class="field-control"
+                        placeholder="Enter a reason for this correction"
                         :disabled="isProcessing"
                     />
                 </form>
@@ -224,7 +240,7 @@ function actionButtonClass(action: AllocationAction): string {
                 <button
                     v-if="selectedAction !== 'history'"
                     type="button"
-                    class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                    class="btn-primary"
                     :disabled="isProcessing || !canRunAllocation"
                     @click="runAllocation"
                 >
@@ -234,16 +250,23 @@ function actionButtonClass(action: AllocationAction): string {
 
             <section
                 v-if="selectedAction !== 'history' && allocationCan.viewAny"
-                class="rounded-xl border border-slate-200 bg-white p-4"
+                class="panel p-4"
             >
-                <h2 class="mb-3 text-base font-semibold">Current run</h2>
-                <p v-if="!currentRun" class="text-sm text-slate-500">No current allocation run.</p>
+                <h2 class="mb-3 text-base font-semibold text-ink">
+                    Current run
+                </h2>
+                <p v-if="!currentRun" class="text-sm text-muted">
+                    No current allocation run.
+                </p>
                 <div v-else-if="currentRun.can_view" class="space-y-3">
-                    <p class="text-sm text-slate-600">
+                    <p class="text-sm text-muted">
                         Total: {{ currentRun.total_cents }} cents
                     </p>
                     <ul class="space-y-1 text-sm">
-                        <li v-for="line in currentRun.lines" :key="line.athlete">
+                        <li
+                            v-for="line in currentRun.lines"
+                            :key="line.athlete"
+                        >
                             {{ line.athlete }}: {{ line.amount_cents }} cents
                         </li>
                     </ul>
@@ -252,69 +275,145 @@ function actionButtonClass(action: AllocationAction): string {
 
             <section
                 v-if="selectedAction === 'history' && allocationCan.viewAny"
-                class="space-y-4 rounded-xl border border-slate-200 bg-white p-4"
+                class="panel space-y-4 p-4"
             >
                 <div>
-                    <h2 class="mb-3 text-base font-semibold">History</h2>
-                    <p v-if="history.length === 0" class="text-sm text-slate-500">No allocation history.</p>
-                    <ul v-else class="space-y-3 text-sm">
-                        <li v-for="run in history" :key="run.id" class="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
-                            <p class="font-medium">Run {{ run.id }} · {{ run.total_cents }} cents · {{ run.created_at }}</p>
-                            <p v-if="run.reason" class="text-slate-500">{{ run.reason }}</p>
-                        </li>
-                    </ul>
+                    <h2 class="mb-3 text-base font-semibold text-ink">
+                        History
+                    </h2>
+                    <div
+                        v-if="history.length === 0"
+                        class="flex flex-col items-center justify-center px-4 py-10 text-center"
+                    >
+                        <History class="h-8 w-8 text-muted" />
+                        <p class="mt-3 text-sm font-medium text-ink">
+                            No allocation history
+                        </p>
+                        <p class="mt-1 max-w-sm text-sm text-muted">
+                            This pool does not have any allocation runs yet.
+                            Create a run to see it here.
+                        </p>
+                    </div>
+                    <div v-else class="space-y-3">
+                        <article
+                            v-for="run in history"
+                            :key="run.id"
+                            class="w-full rounded-control border px-4 py-3"
+                            :class="
+                                isCurrentRun(run)
+                                    ? 'border-brand bg-brand-soft'
+                                    : 'border-line bg-surface'
+                            "
+                        >
+                            <div
+                                class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-sm font-semibold text-ink">
+                                        Run {{ run.id }}
+                                    </p>
+                                    <span
+                                        class="rounded-full px-2 py-0.5 text-xs font-medium"
+                                        :class="
+                                            isCurrentRun(run)
+                                                ? 'bg-brand text-brand-foreground'
+                                                : 'bg-app text-muted'
+                                        "
+                                    >
+                                        {{
+                                            isCurrentRun(run)
+                                                ? 'Current'
+                                                : 'Superseded'
+                                        }}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-muted">
+                                    {{ run.created_at ?? '—' }}
+                                </p>
+                            </div>
+                            <div
+                                class="mt-2 flex flex-col gap-1 text-sm text-ink sm:flex-row sm:flex-wrap sm:gap-x-6"
+                            >
+                                <p>
+                                    <span class="text-muted">Total:</span>
+                                    {{ run.total_cents }} cents
+                                </p>
+                                <p>
+                                    <span class="text-muted">Reason:</span>
+                                    {{ run.reason ?? '—' }}
+                                </p>
+                                <p>
+                                    <span class="text-muted">Supersedes:</span>
+                                    {{
+                                        run.supersedes_id
+                                            ? `Run ${run.supersedes_id}`
+                                            : '—'
+                                    }}
+                                </p>
+                            </div>
+                        </article>
+                    </div>
                 </div>
 
                 <div v-if="allocationLines.total > 0" class="overflow-x-auto">
-                    <h3 class="mb-3 text-base font-semibold">Allocation lines</h3>
-                    <table class="min-w-full text-left text-sm">
-                        <thead class="bg-slate-50 text-slate-600">
+                    <h3 class="mb-3 text-base font-semibold text-ink">
+                        Allocation lines
+                    </h3>
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-3 font-medium">Line</th>
-                                <th class="px-4 py-3 font-medium">Run</th>
-                                <th class="px-4 py-3 font-medium">Athlete</th>
-                                <th class="px-4 py-3 font-medium">Weight</th>
-                                <th class="px-4 py-3 font-medium">Amount (cents)</th>
-                                <th class="px-4 py-3 font-medium">Run total (cents)</th>
-                                <th class="px-4 py-3 font-medium">Reason</th>
-                                <th class="px-4 py-3 font-medium">Created</th>
+                                <th>Line</th>
+                                <th>Run</th>
+                                <th>Athlete</th>
+                                <th>Weight</th>
+                                <th>Amount (cents)</th>
+                                <th>Run total (cents)</th>
+                                <th>Reason</th>
+                                <th>Created</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr
                                 v-for="line in allocationLines.data"
                                 :key="line.id"
-                                class="border-t border-slate-100"
                             >
-                                <td class="px-4 py-3">{{ line.id }}</td>
-                                <td class="px-4 py-3">{{ line.allocation_run_id }}</td>
-                                <td class="px-4 py-3">{{ line.athlete }}</td>
-                                <td class="px-4 py-3">{{ line.weight }}</td>
-                                <td class="px-4 py-3">{{ line.amount_cents }}</td>
-                                <td class="px-4 py-3">{{ line.run_total_cents }}</td>
-                                <td class="px-4 py-3">{{ line.reason ?? '—' }}</td>
-                                <td class="px-4 py-3">{{ line.created_at }}</td>
+                                <td>{{ line.id }}</td>
+                                <td>{{ line.allocation_run_id }}</td>
+                                <td>{{ line.athlete }}</td>
+                                <td>{{ line.weight }}</td>
+                                <td>{{ line.amount_cents }}</td>
+                                <td>{{ line.run_total_cents }}</td>
+                                <td>{{ line.reason ?? '—' }}</td>
+                                <td>{{ line.created_at }}</td>
                             </tr>
                         </tbody>
                     </table>
                     <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
                         <button
                             type="button"
-                            class="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-60"
+                            class="btn-secondary"
                             :disabled="!allocationLines.prev_page_url"
-                            @click="goToLinesPage(allocationLines.prev_page_url)"
+                            @click="
+                                goToLinesPage(allocationLines.prev_page_url)
+                            "
                         >
                             Previous
                         </button>
-                        <span>
-                            Page {{ allocationLines.current_page }} of {{ allocationLines.last_page }}
-                            · {{ allocationLines.from }}-{{ allocationLines.to }} of {{ allocationLines.total }}
+                        <span class="text-muted">
+                            Page {{ allocationLines.current_page }} of
+                            {{ allocationLines.last_page }} ·
+                            {{ allocationLines.from }}-{{
+                                allocationLines.to
+                            }}
+                            of {{ allocationLines.total }}
                         </span>
                         <button
                             type="button"
-                            class="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-60"
+                            class="btn-secondary"
                             :disabled="!allocationLines.next_page_url"
-                            @click="goToLinesPage(allocationLines.next_page_url)"
+                            @click="
+                                goToLinesPage(allocationLines.next_page_url)
+                            "
                         >
                             Next
                         </button>

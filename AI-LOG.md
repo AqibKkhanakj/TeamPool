@@ -1812,6 +1812,340 @@ The prompt then listed TeamPool business flow sections for authentication, webho
 
 Pest, TypeScript, frontend build, PHPStan, browser checks, and application commands were not run in this phase. This phase added documentation only.
 
+## Phase 23 — Global branding and UI styling (2026-12-20)
+
+### Main prompt
+
+Update the entire Laravel Vue.js application to use a consistent global color scheme:
+
+Primary brand color: #93d962
+
+Application background color: #f8f8f8
+
+Define these colors globally using CSS variables and Tailwind theme configuration. Reuse them throughout the application instead of hardcoding colors in individual components.
+
+Use the provided logo in the application header, sidebar and above the login form through a reusable logo component.
+
+Apply consistent branding and styling across the login page, admin dashboard, fan dashboard, sidebar, header, buttons, forms, dropdowns, tables and modals.
+
+Maintain consistent typography, spacing, border radius and responsive layouts throughout the application.
+
+Reuse existing Vue components and layouts. Keep the UI clean, modern and simple. Do not modify existing backend functionality or business logic.
+
+### Development plan
+
+1. Define the brand and background colors as CSS variables and Tailwind theme tokens.
+2. Add the provided logo and a reusable `AppLogo` component.
+3. Restyle the existing login page, layouts, sidebar, header, forms, buttons, dropdowns, tables, and toasts.
+4. Keep backend behavior unchanged.
+5. Build the frontend, verify the UI in the browser, and update the review documentation.
+
+### Implemented changes
+
+- Defined `--brand: #93d962` and `--app-background: #f8f8f8` in `resources/css/app.css`, and mapped them into the Tailwind theme.
+- Added shared panel, field, button, and table classes that reuse those tokens.
+- Copied the provided logo to `public/images/logo.png`.
+- Created `resources/js/components/AppLogo.vue` and used it on the login page, sidebar, and header.
+- Restyled login, admin allocations, admin contributions, fan contributions, sidebar, header, forms, dropdowns, tables, pagination buttons, and toasts.
+- Made the dashboard layout stack on small screens.
+- Left backend routes, services, and business logic unchanged.
+
+### Mistakes
+
+- The first login screenshot showed the logo wordmark as nearly invisible because the provided `HYBRID` text is almost the same color as the light page background.
+
+### Corrections
+
+- `AppLogo` now places the logo on a dark background so the wordmark stays readable on the login page, sidebar, and header.
+
+### Test results
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npx vp check --fix
+```
+
+Result: passed for the changed Vue files.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 68 tests, 285 assertions.
+
+Browser checks:
+
+- Login page showed the logo, `#f8f8f8` background, and `#93d962` sign-in button.
+- Admin login opened Allocations with the logo in the sidebar and header.
+- View history showed the branded allocation-lines table and page 2 of 2.
+- Correct existing run showed the branded reason field and Run Allocation button.
+- Admin Contributions showed the branded table and page 2 of 2.
+- Fan login opened My Contributions with the logo, fan sidebar link, and paid rows only.
+- A 390px viewport stacked the sidebar and header without horizontal overflow.
+
+PHPStan was not run in this phase.
+
+## Phase 24 — Header, sidebar, and form UI improvements (2026-12-20)
+
+### Main prompt
+
+Improve the existing UI:
+
+- Add `#0A090B` to the global theme as the primary dark color and retain the existing Hybrid green.
+- Create one full-width horizontal header with the sidebar positioned below it.
+- Remove the duplicate logo. Keep the logo and app name on the left, and user information and logout on the right.
+- Display page titles in the main content area.
+- Add meaningful input placeholders and an Eye/EyeOff icon to toggle password visibility.
+- Ensure consistent spacing, alignment, styling and responsiveness.
+
+Reuse existing components and global theme variables. Do not change any backend or business logic.
+
+### Development plan
+
+1. Add `#0A090B` to the CSS variables and Tailwind theme.
+2. Move branding into one full-width header and place the sidebar below it.
+3. Show page titles in the main content area.
+4. Add input placeholders and a password visibility toggle.
+5. Keep backend behavior unchanged.
+6. Build the frontend, verify the UI in the browser, and update the review documentation.
+
+### Implemented changes
+
+- Added `--dark: #0a090b` and related dark text tokens, while keeping Hybrid green `#93d962`.
+- Rebuilt `AppLayout` so the header spans the full width and the sidebar sits below it.
+- Removed the sidebar logo. The header now shows the logo and `TeamPool` on the left, and user information plus logout on the right.
+- Moved page titles into the main content area.
+- Added placeholders to the login email, login password, and allocation correction reason fields.
+- Added an Eye/EyeOff button to show or hide the login password.
+- Left backend routes, services, and business logic unchanged.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npx vp check --fix
+```
+
+Result: passed for the changed Vue files.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 68 tests, 285 assertions.
+
+Browser checks:
+
+- Login page showed email and password placeholders and the password visibility toggle. Toggling changed the password field to visible text and the button label to `Hide password`.
+- Fan My Contributions showed one logo, a full-width dark header, the sidebar below the header, and the page title in the main content.
+- Admin Allocations showed the same header and sidebar layout, with `Allocations` as the main content title.
+- Correct existing run showed the placeholder `Enter a reason for this correction`.
+- Admin Contributions showed the `Contributions` title in the main content.
+- A 390px viewport kept the header full width, stacked the sidebar below it, and had no horizontal overflow. The mobile login page kept the placeholders and password toggle.
+
+PHPStan was not run in this phase.
+
+## Phase 25 — Allocation history cards (2026-12-20)
+
+### Main prompt
+
+Redesign allocation history using compact, full-width horizontal cards stacked vertically instead of a column-based grid.
+
+Display the run ID, status, total cents, creation date, correction reason and superseded run reference.
+
+Highlight the current run with a subtle Hybrid green accent and keep superseded runs neutral. Show the newest run first.
+
+If no history exists, display a centered empty state with a history icon and meaningful message.
+
+Ensure the design looks consistent with one or multiple records. Keep the existing allocation lines table, pagination and business logic unchanged.
+
+### Development plan
+
+1. Keep history ordered newest first.
+2. Replace the history list with stacked full-width cards.
+3. Show run ID, status, total cents, creation date, correction reason, and superseded run reference.
+4. Highlight the current run and keep superseded runs neutral.
+5. Add an empty state with a history icon.
+6. Leave the allocation lines table, pagination, and allocation business logic unchanged.
+7. Verify the history UI and update the review documentation.
+
+### Implemented changes
+
+- Replaced the allocation history list with compact full-width cards stacked vertically.
+- Each card shows run ID, Current or Superseded status, total cents, creation date, correction reason, and the superseded run reference.
+- The current run card uses a Hybrid green border and background. Superseded cards stay neutral.
+- History remains newest first.
+- Added a centered empty state with a history icon and a message for pools with no runs.
+- Added `supersedes_id` to the allocations page payload so the cards can show the superseded run reference.
+- Left the allocation lines table, pagination, and allocation business logic unchanged.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed. 0 errors.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 68 tests, 285 assertions.
+
+Browser checks:
+
+- View history showed two stacked full-width cards, newest first.
+- Run 2 was marked Current, used the Hybrid green accent, showed `12500` cents, reason `checking after webhook`, and `Supersedes: Run 1`.
+- Run 1 was marked Superseded, stayed neutral, showed `10000` cents, and used `—` for reason and supersedes.
+- The allocation lines table remained below the cards.
+- Allocation lines pagination moved to page 2 of 2.
+- A 390px viewport stacked the card details and had no horizontal overflow.
+
+The empty history state was not opened in the browser because the only closed pool already had allocation runs.
+
+## Phase 26 — ChevronDown dropdown icon (2026-12-20)
+
+### Main prompt
+
+Use ChevronDown from @lucide/vue for the dropdown icon.
+
+### Development plan
+
+1. Use the existing `ChevronDown` import on the allocations page.
+2. Replace the native closed-pool dropdown arrow with the Lucide icon.
+3. Keep dropdown behavior unchanged.
+4. Verify the icon in the browser and update the review documentation.
+
+### Implemented changes
+
+- The closed-pool dropdown now hides the native arrow and shows `ChevronDown` from `@lucide/vue`.
+- The icon does not block clicks on the select.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Command:
+
+```bash
+npx vp check --fix resources/js/pages/Allocations/Index.vue
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Browser checks:
+
+- The closed-pool dropdown showed the Lucide `chevron-down` icon.
+- The select `appearance` was `none`.
+- Clicking the dropdown focused the closed-pool select and kept `Team Pool` selected.
+
+Pest, PHPStan, and Pint were not run in this phase.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

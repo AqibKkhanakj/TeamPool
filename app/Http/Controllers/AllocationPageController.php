@@ -115,6 +115,7 @@ class AllocationPageController extends Controller
             'id' => $run->id,
             'total_cents' => $run->total_cents,
             'reason' => $run->reason,
+            'supersedes_id' => $run->supersedes_id,
             'created_at' => $run->created_at?->toDateTimeString(),
             'can_view' => $user->can('view', $run),
             'can_correct' => $user->can('correct', $run),

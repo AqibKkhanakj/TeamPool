@@ -17,7 +17,10 @@ const items = computed(() => {
     }
 
     links.push({
-        label: page.props.auth.user?.role === 'fan' ? 'My Contributions' : 'Contributions',
+        label:
+            page.props.auth.user?.role === 'fan'
+                ? 'My Contributions'
+                : 'Contributions',
         href: '/contributions',
         icon: HandCoins,
     });
@@ -31,21 +34,19 @@ function isActive(href: string): boolean {
 </script>
 
 <template>
-    <aside class="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-        <div class="border-b border-slate-200 px-5 py-4">
-            <p class="text-sm font-semibold text-slate-900">TeamPool</p>
-            <p class="text-xs text-slate-500">Modules</p>
-        </div>
-        <nav class="flex flex-1 flex-col gap-1 p-3">
+    <aside
+        class="flex w-full shrink-0 flex-col border-b border-line bg-surface md:w-64 md:border-r md:border-b-0"
+    >
+        <nav class="flex flex-1 flex-row gap-1 overflow-x-auto p-3 md:flex-col">
             <Link
                 v-for="item in items"
                 :key="item.href"
                 :href="item.href"
-                class="flex items-center gap-2 rounded-md px-3 py-2 text-sm"
+                class="flex items-center gap-2 rounded-control px-3 py-2 text-sm whitespace-nowrap md:w-full"
                 :class="
                     isActive(item.href)
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
+                        ? 'bg-brand text-brand-foreground'
+                        : 'text-ink hover:bg-brand-soft'
                 "
             >
                 <component :is="item.icon" class="h-4 w-4" />

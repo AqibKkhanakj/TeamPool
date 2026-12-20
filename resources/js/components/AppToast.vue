@@ -67,11 +67,11 @@ onBeforeUnmount(() => {
 <template>
     <div
         v-if="visible && toast"
-        class="fixed top-4 right-4 z-50 max-w-sm rounded-md border px-4 py-3 text-sm shadow-lg"
+        class="fixed top-4 right-4 z-50 max-w-sm rounded-control border px-4 py-3 text-sm shadow-lg"
         :class="
             toast.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-red-200 bg-red-50 text-red-800'
+                ? 'border-brand bg-brand-soft text-brand-foreground'
+                : 'border-danger/20 bg-danger-soft text-danger'
         "
         role="status"
     >
