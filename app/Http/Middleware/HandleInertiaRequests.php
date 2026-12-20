@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\AllocationRun;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -39,6 +40,8 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $this->flashSessionToast($request);
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -56,7 +59,33 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                'warning' => $request->session()->get('warning'),
+                'info' => $request->session()->get('info'),
             ],
         ];
+    }
+
+    private function flashSessionToast(Request $request): void
+    {
+        if (! $request->hasSession()) {
+            return;
+        }
+
+        if (isset(Inertia::getFlashed($request)['toast'])) {
+            return;
+        }
+
+        foreach (['error', 'success', 'warning', 'info'] as $type) {
+            $message = $request->session()->get($type);
+
+            if (is_string($message) && $message !== '') {
+                Inertia::flash('toast', [
+                    'type' => $type,
+                    'message' => $message,
+                ]);
+
+                return;
+            }
+        }
     }
 }

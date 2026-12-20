@@ -11,6 +11,7 @@ use App\Services\Allocation\AllocationRunService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class AllocationRunController extends Controller
 {
@@ -65,7 +66,15 @@ class AllocationRunController extends Controller
     private function allocationResponse(Request $request, AllocationRun $run, string $message): JsonResponse|RedirectResponse
     {
         if ($request->header('X-Inertia')) {
-            return back()->with('success', $message);
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => $message,
+            ]);
+
+            return redirect()->route('allocations.index', [
+                'pool_id' => $run->pool_id,
+                'view' => 'history',
+            ]);
         }
 
         return response()->json($run, 201);

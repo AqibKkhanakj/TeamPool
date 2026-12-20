@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { History, ChevronDown } from '@lucide/vue';
 
 type PoolOption = {
@@ -68,8 +68,10 @@ const createForm = useForm({
 const correctForm = useForm({
     reason: '',
 });
+const confirmLocked = ref(false);
 const isProcessing = computed(
-    () => createForm.processing || correctForm.processing,
+    () =>
+        confirmLocked.value || createForm.processing || correctForm.processing,
 );
 
 const selectedPool = computed(
@@ -94,6 +96,18 @@ const canRunAllocation = computed(() => {
     }
 
     return false;
+});
+
+const showConfirm = computed(() => {
+    if (selectedAction.value === 'history') {
+        return false;
+    }
+
+    if (selectedAction.value === 'create') {
+        return props.allocationCan.create && props.currentRun === null;
+    }
+
+    return selectedAction.value === 'correct' && Boolean(props.currentRun);
 });
 
 function changePool(): void {
@@ -121,16 +135,24 @@ function selectAction(action: AllocationAction): void {
 
 function createRun(): void {
     createForm.pool_id = selectedPoolId.value;
-    createForm.post('/admin/allocation-runs');
+    createForm.post('/admin/allocation-runs', {
+        onFinish: () => {
+            confirmLocked.value = false;
+        },
+    });
 }
 
 function correctRun(): void {
     if (!props.currentRun) {
+        confirmLocked.value = false;
         return;
     }
 
     correctForm.post(`/admin/allocation-runs/${props.currentRun.id}/correct`, {
         onSuccess: () => correctForm.reset('reason'),
+        onFinish: () => {
+            confirmLocked.value = false;
+        },
     });
 }
 
@@ -139,6 +161,8 @@ function runAllocation(): void {
         return;
     }
 
+    confirmLocked.value = true;
+
     if (selectedAction.value === 'create') {
         createRun();
         return;
@@ -146,8 +170,20 @@ function runAllocation(): void {
 
     if (selectedAction.value === 'correct') {
         correctRun();
+        return;
     }
+
+    confirmLocked.value = false;
 }
+
+watch(
+    () => props.historyView,
+    (historyView) => {
+        if (historyView) {
+            selectedAction.value = 'history';
+        }
+    },
+);
 
 function actionButtonClass(action: AllocationAction): string {
     return selectedAction.value === action ? 'btn-primary' : 'btn-secondary';
@@ -164,7 +200,7 @@ function isCurrentRun(run: AllocationRun): boolean {
         <div class="space-y-6">
             <div class="panel space-y-4 p-4">
                 <div>
-                    <label for="pool" class="field-label"> Closed pool </label>
+                    <label for="pool" class="field-label"> Select Pool </label>
                     <div class="relative max-w-md">
                         <select
                             id="pool"
@@ -188,6 +224,17 @@ function isCurrentRun(run: AllocationRun): boolean {
                             class="pointer-events-none absolute top-2.5 right-3 h-4 w-4 text-muted"
                         />
                     </div>
+                    <p
+                        v-if="pools.length === 0"
+                        class="mt-2 text-sm text-red-600"
+                    >
+                        No closed pools available for allocation.
+                    </p>
+
+                    <p v-else class="mt-2 text-sm text-muted">
+                        Please select a pool to proceed with its allocation.
+                        Only closed pools are processed.
+                    </p>
                 </div>
 
                 <div class="flex flex-wrap gap-3">
@@ -195,7 +242,7 @@ function isCurrentRun(run: AllocationRun): boolean {
                         v-if="allocationCan.create"
                         type="button"
                         :class="actionButtonClass('create')"
-                        :disabled="isProcessing"
+                        :disabled="isProcessing || Boolean(currentRun)"
                         @click="selectAction('create')"
                     >
                         Run allocation
@@ -219,6 +266,10 @@ function isCurrentRun(run: AllocationRun): boolean {
                     </button>
                 </div>
 
+                <p v-if="currentRun" class="text-sm text-muted">
+                    This pool allocation is run once you can now rerun it.
+                </p>
+
                 <form
                     v-if="selectedAction === 'correct'"
                     class="max-w-md"
@@ -238,7 +289,7 @@ function isCurrentRun(run: AllocationRun): boolean {
                 </form>
 
                 <button
-                    v-if="selectedAction !== 'history'"
+                    v-if="showConfirm"
                     type="button"
                     class="btn-primary"
                     :disabled="isProcessing || !canRunAllocation"
@@ -248,7 +299,6 @@ function isCurrentRun(run: AllocationRun): boolean {
                 </button>
             </div>
 
-            
             <section
                 v-if="selectedAction === 'history' && allocationCan.viewAny"
                 class="panel space-y-4 p-4"

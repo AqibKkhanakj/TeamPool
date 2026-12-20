@@ -2215,6 +2215,110 @@ Browser checks:
 
 Pest, PHPStan, and Pint were not run in this phase.
 
+## Phase 28 — Allocation confirm flow and Sonner toasts (2026-12-20)
+
+### Main prompt
+
+once a pool allocation is run no confirm button shows and make Run allocation also disabled. and once cofirm on allcoation or rerun alalocation disable confirm and after sucess notification and redirect to view history tab.
+Implement a centralized toast notification system using Laravel flash messages, Inertia and Vue Sonner.
+
+Check and reuse any existing starter kit toast functionality. Support success, error, warning and info notifications globally. Display notifications in the top-right corner with appropriate colors, icons, a close button and automatic dismissal after 5 seconds.
+
+Integrate notifications with allocation creation, corrections, validation failures and other relevant actions. Avoid duplicate notifications and keep existing business logic unchanged.
+and if alrady run only rerun for that then under buttons make a note on run allocation button that 
+This pool allocation is run once you can now rerun it.
+
+### Development plan
+
+1. Check the blank Vue starter kit and the existing `AppToast` component.
+2. Add Vue Sonner and the Laravel starter-kit Inertia flash toast pattern.
+3. Disable Run allocation and hide Confirm after a pool has been run, except when rerunning.
+4. Disable Confirm while a request is running, then redirect to history after success.
+5. Show the rerun note under the action buttons.
+6. Verify the UI, run relevant tests, and update the review documentation.
+
+### Implemented changes
+
+- The blank Vue starter kit had no Sonner toast setup. The existing custom `AppToast` was replaced with Vue Sonner.
+- Flash toasts follow the Laravel Vue starter kit pattern: `Inertia::flash('toast', ...)` plus a frontend `flash` listener.
+- Session flash keys `success`, `error`, `warning`, and `info` are also mapped to the same toast so Laravel flash messages still work.
+- Validation failures show error toasts. Duplicate toast messages from the same visit are skipped.
+- Toasts appear in the top-right corner with Sonner colors and icons, a close button, and a 5-second dismissal.
+- After a pool has a current run, Run allocation is disabled, Confirm is hidden until Rerun existing allocation is selected, and the rerun note is shown.
+- Confirm is disabled while create or correct is processing.
+- Successful Inertia allocation create and correct requests flash a success toast and redirect to `/allocations?pool_id=...&view=history`.
+- Login success and logout also flash toasts. Allocation business logic was not changed.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Command:
+
+```bash
+npx vp check --fix resources/js/app.ts resources/js/lib/flashToast.ts resources/js/components/AppToaster.vue resources/js/layouts/AppLayout.vue resources/js/pages/Auth/Login.vue resources/js/pages/Allocations/Index.vue resources/js/types/global.d.ts resources/js/types/ui.ts
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty
+```
+
+Result: passed.
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result: passed.
+
+Command:
+
+```bash
+php artisan test --compact tests/Feature/AllocationRunControllerTest.php
+```
+
+Result: 8 tests passed.
+
+Browser checks:
+
+- Admin login showed a top-right success toast: `Signed in.`
+- Team Pool already had a run. Run allocation was disabled, Confirm was hidden, and the rerun note was shown.
+- Rerun existing allocation showed the reason field and Confirm.
+- Confirm without a reason disabled the button and showed the error toast `The reason field is required.`
+- A successful rerun disabled Confirm, showed `Allocation run corrected.`, and opened `/allocations?pool_id=1&view=history`.
+- Logout showed the info toast `Signed out.` The close button dismissed that toast.
+- A warning toast was not triggered by a page action in this phase.
+
+The first allocation create path was not rerun in the browser because Team Pool already had a current run.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

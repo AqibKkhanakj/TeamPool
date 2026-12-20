@@ -22,6 +22,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Signed in.',
+        ]);
+
         return redirect()->intended(route('dashboard'));
     }
 
@@ -31,6 +36,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        Inertia::flash('toast', [
+            'type' => 'info',
+            'message' => 'Signed out.',
+        ]);
 
         return redirect()->route('login');
     }

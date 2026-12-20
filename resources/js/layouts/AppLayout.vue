@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppHeader from '@/components/AppHeader.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
-import AppToast from '@/components/AppToast.vue';
+import AppToaster from '@/components/AppToaster.vue';
 import { usePage } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -57,6 +57,6 @@ onBeforeUnmount(() => {
                 <slot />
             </main>
         </div>
-        <AppToast />
+        <AppToaster />
     </div>
 </template>

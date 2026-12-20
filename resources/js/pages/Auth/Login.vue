@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue';
+import AppToaster from '@/components/AppToaster.vue';
 import LoginForm from '@/components/LoginForm.vue';
 import { Head } from '@inertiajs/vue3';
 </script>
@@ -19,5 +20,6 @@ import { Head } from '@inertiajs/vue3';
             </div>
             <LoginForm />
         </div>
+        <AppToaster />
     </div>
 </template>

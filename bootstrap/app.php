@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -49,7 +50,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (AllocationRunException $exception, Request $request) {
             if ($request->header('X-Inertia')) {
-                return back()->with('error', $exception->getMessage());
+                Inertia::flash('toast', [
+                    'type' => 'error',
+                    'message' => $exception->getMessage(),
+                ]);
+
+                return back();
             }
 
             if ($request->is('admin/*') || $request->expectsJson()) {
