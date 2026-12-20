@@ -1642,6 +1642,81 @@ Browser checks on `http://127.0.0.1:8000`:
 - Allocation history page 2 showed lines 5-8 of 12.
 - Fan One My Contributions showed 2 paid rows, Page 1 of 1, and no pending row.
 
+## Phase 20 — webhook:simulate Artisan command (2026-12-20)
+
+### Main prompt
+
+for webhook testing mnaully we need to make a commad to trigger that webhook so you just have to create a simple Artisan command using:
+
+php artisan make:command SimulateWebhook
+
+Set the command signature to:
+
+protected $signature = 'webhook:simulate';
+
+Define the following payload directly inside the handle() method: [fixed payload with evt_123, payment.succeeded, c_456, 2500]
+
+Requirements: no arguments or options; raw JSON; webhook secret from Laravel config; HMAC-SHA256; HTTP POST to config('app.url')/webhooks/payments; X-Signature, Content-Type, and Accept headers; signed raw JSON body is the transmitted body; display status and body; fixed event ID; verify .env APP_URL, WEBHOOK_SECRET, and QUEUE_CONNECTION=database.
+
+you just have to creeate commd after its creation i will check and run this cmmd and worker the job used in it by myself manually in terminal, you just make commad as said
+
+### Development plan
+
+1. Create `SimulateWebhook` with `php artisan make:command SimulateWebhook`.
+2. Implement `webhook:simulate` as specified.
+3. Verify `.env` values for `APP_URL`, `WEBHOOK_SECRET`, and `QUEUE_CONNECTION`.
+4. Leave command execution and the queue worker to the user.
+
+### Implemented changes
+
+- Created `app/Console/Commands/SimulateWebhook.php` with signature `webhook:simulate`.
+- The command builds the specified payload, signs the raw JSON with HMAC-SHA256, and POSTs it to `config('app.url').'/webhooks/payments'`.
+- The request sends `X-Signature`, `Content-Type: application/json`, and `Accept: application/json`.
+- The terminal prints the HTTP status and body.
+- The event ID remains `evt_123`.
+
+### Mistakes
+
+- The first PHPStan run failed because `json_encode()` can return `false`.
+
+### Corrections
+
+- Encoded the payload with `JSON_THROW_ON_ERROR`.
+
+### Test results
+
+Command:
+
+```bash
+vendor/bin/phpstan analyse --memory-limit=1G
+```
+
+Result after the correction: passed. 0 errors.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+Command:
+
+```bash
+php artisan help webhook:simulate
+```
+
+Result: the command is registered with no arguments or options.
+
+`.env` check:
+
+- `APP_URL=http://localhost:8000`
+- `WEBHOOK_SECRET` is set
+- `QUEUE_CONNECTION=database`
+
+`php artisan webhook:simulate`, `php artisan queue:work`, Pest, TypeScript, frontend build, and browser checks were not run in this phase.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

@@ -169,6 +169,14 @@ Process queued payment events with:
 php artisan queue:work
 ```
 
+Send a signed local webhook for contribution `c_456` with:
+
+```bash
+php artisan webhook:simulate
+```
+
+The command posts to `APP_URL` `/webhooks/payments`. The event ID stays `evt_123` so a second run tests idempotency.
+
 | Method | Route | Purpose |
 | --- | --- | --- |
 | POST | `/admin/allocation-runs` | Create a run for a closed pool |

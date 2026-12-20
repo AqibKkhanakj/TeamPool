@@ -1012,6 +1012,58 @@ Current starter-kit observations, not a completed TeamPool security review:
 
 - Add frontend Pest tests later if they are requested.
 
+## Phase 20 — webhook:simulate Artisan command (2026-12-20)
+
+### Implemented features
+
+- `php artisan webhook:simulate` sends a signed local payment webhook
+
+### Skipped features
+
+- Running `webhook:simulate`
+- Running the queue worker
+- Command arguments or options
+- Commit and push
+
+### Technical decisions
+
+- The webhook secret is read from `config('services.webhook.secret')`.
+- The signed raw JSON body is posted with Laravel's HTTP client.
+- The event ID stays `evt_123` so repeated runs test idempotency.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
 ## Time spent
 
 
@@ -1043,5 +1095,6 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 17 — Allocation history line details | 2026-12-20 | 02:11 PST | 02:13 PST | about 2 minutes |
 | Phase 18 — Allocation lines order and pagination | 2026-12-20 | 02:14 PST | 02:16 PST | about 2 minutes |
 | Phase 19 — Four-record pagination for contribution tables | 2026-12-20 | 02:18 PST | 02:20 PST | about 2 minutes |
+| Phase 20 — webhook:simulate Artisan command | 2026-12-20 | 02:43 PST | 02:44 PST | about 1 minute |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.
