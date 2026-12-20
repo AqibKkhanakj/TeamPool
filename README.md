@@ -151,13 +151,13 @@ This runs `php artisan dev`. The default application URL is `http://localhost:80
 
 Developer overview of the business flow: [APP-BUSINESS-LOGIC-FLOW.md](APP-BUSINESS-LOGIC-FLOW.md).
 
-The UI uses the brand color `#93d962`, background `#f8f8f8`, and primary dark color `#0A090B`. Those values are defined as CSS variables in `resources/css/app.css` and reused through Tailwind theme tokens. The Hybrid Media Works logo is served from `public/images/logo.png` through the reusable `AppLogo` component on the login page and in the full-width header. The header shows the logo and app name on the left, and the signed-in user plus logout on the right. The sidebar sits below the header. Page titles appear in the main content area.
+The UI uses the brand color `#93d962`, background `#f8f8f8`, and primary dark color `#0A090B`. Those values are defined as CSS variables in `resources/css/app.css` and reused through Tailwind theme tokens. The Hybrid Media Works logo is served from `public/images/logo.png` through the reusable `AppLogo` component on the login page and in the full-width header. The header shows the logo and app name on the left, and the signed-in user plus logout on the right. On desktop, the sidebar sits below the header. On smaller screens, a hamburger button in the header opens an off-canvas menu. Page titles appear in the main content area.
 
 Current flow:
 
 1. Open `/` and sign in at `/login`.
 2. Admins land on Allocations. Fans land on My Contributions.
-3. The sidebar shows Allocations and Contributions for admins, and My Contributions for fans.
+3. The sidebar shows Allocations and Contributions for admins, and My Contributions for fans. On smaller screens, open that menu with the hamburger button. The menu closes after a link is chosen, or when the overlay, close button, or Escape key is used.
 4. On Allocations, choose a closed pool from the dropdown, which uses a `ChevronDown` icon, then Create allocation run, Correct existing run, or View history. Use Run Allocation to create or correct the selected pool run. The button stays disabled while the request is running. Success and failure messages appear as toasts from Laravel session flash and validation errors. View history shows the selected pool's runs as stacked full-width cards, newest first. The current run uses a Hybrid green accent. Each card shows the run ID, status, total cents, creation date, correction reason, and superseded run reference. If no history exists, a centered empty state is shown. The allocation lines table remains below the cards, ordered by run ascending, and uses Laravel pagination with 4 records per page.
 5. Contributions and My Contributions tables also use Laravel pagination with 4 records per page.
 

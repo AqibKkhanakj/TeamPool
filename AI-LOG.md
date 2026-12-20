@@ -2146,6 +2146,75 @@ Browser checks:
 
 Pest, PHPStan, and Pint were not run in this phase.
 
+## Phase 27 — Responsive hamburger dashboard (2026-12-20)
+
+### Main prompt
+
+make hamburger menu reposive dashbaord
+
+### Development plan
+
+1. Add a hamburger button to the dashboard header on smaller screens.
+2. Keep the desktop sidebar visible and unchanged.
+3. Open an off-canvas sidebar with an overlay on mobile.
+4. Close the menu after navigation, overlay click, close button, or Escape.
+5. Verify admin and fan dashboards in the browser and update the review documentation.
+
+### Implemented changes
+
+- `AppLayout` now tracks whether the mobile sidebar is open.
+- `AppHeader` shows a `Menu` / `X` button below the `md` breakpoint.
+- `AppSidebar` is a static sidebar on desktop and an off-canvas drawer on smaller screens.
+- The drawer starts below the `h-14` header so the close button stays visible.
+- The menu closes on navigation, overlay click, the header close button, and Escape.
+
+### Mistakes
+
+- The first open-menu screenshot was taken during the slide transition, so the drawer was not visible yet.
+- After the drawer opened, it covered the header and hid the close button.
+
+### Corrections
+
+- Waited for the drawer to finish opening before checking the menu.
+- Set the header to `h-14` and started the overlay and drawer at `top-14` so the header close button stays visible.
+
+### Test results
+
+Command:
+
+```bash
+npx vp check --fix resources/js/layouts/AppLayout.vue resources/js/components/AppHeader.vue resources/js/components/AppSidebar.vue
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Browser checks:
+
+- At 390px, the admin dashboard showed the hamburger and hid the sidebar off-canvas.
+- Opening the menu showed the close button, overlay, Allocations, and Contributions. The drawer started below the header (`headerHeight` 56, `sidebarTop` 56, `sidebarLeft` 0).
+- Choosing Contributions navigated to `/contributions` and closed the menu.
+- The close button, overlay click, and Escape each closed the menu.
+- At 390px, the fan dashboard hamburger opened a menu with My Contributions only.
+- At 979px, the hamburger was hidden and the sidebar stayed static on the left.
+
+Pest, PHPStan, and Pint were not run in this phase.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.
