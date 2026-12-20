@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { History, ChevronDown } from '@lucide/vue';
 
 type PoolOption = {
@@ -69,6 +69,7 @@ const correctForm = useForm({
     reason: '',
 });
 const confirmLocked = ref(false);
+const confirmAlertOpen = ref(false);
 const isProcessing = computed(
     () =>
         confirmLocked.value || createForm.processing || correctForm.processing,
@@ -108,6 +109,16 @@ const showConfirm = computed(() => {
     }
 
     return selectedAction.value === 'correct' && Boolean(props.currentRun);
+});
+
+const confirmAlertMessage = computed(() => {
+    const poolName = selectedPool.value?.name ?? 'this pool';
+
+    if (selectedAction.value === 'correct') {
+        return `Rerun allocation for ${poolName}? This will create a new allocation run.`;
+    }
+
+    return `Run allocation for ${poolName}? This will distribute the pool funds to athletes.`;
 });
 
 function changePool(): void {
@@ -156,11 +167,25 @@ function correctRun(): void {
     });
 }
 
-function runAllocation(): void {
+function closeConfirmAlert(): void {
+    confirmAlertOpen.value = false;
+}
+
+function requestAllocationConfirm(): void {
     if (isProcessing.value || !canRunAllocation.value) {
         return;
     }
 
+    confirmAlertOpen.value = true;
+}
+
+function runAllocation(): void {
+    if (isProcessing.value || !canRunAllocation.value) {
+        closeConfirmAlert();
+        return;
+    }
+
+    closeConfirmAlert();
     confirmLocked.value = true;
 
     if (selectedAction.value === 'create') {
@@ -176,6 +201,12 @@ function runAllocation(): void {
     confirmLocked.value = false;
 }
 
+function onConfirmAlertKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+        closeConfirmAlert();
+    }
+}
+
 watch(
     () => props.historyView,
     (historyView) => {
@@ -184,6 +215,14 @@ watch(
         }
     },
 );
+
+onMounted(() => {
+    window.addEventListener('keydown', onConfirmAlertKeydown);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onConfirmAlertKeydown);
+});
 
 function actionButtonClass(action: AllocationAction): string {
     return selectedAction.value === action ? 'btn-primary' : 'btn-secondary';
@@ -273,7 +312,7 @@ function isCurrentRun(run: AllocationRun): boolean {
                 <form
                     v-if="selectedAction === 'correct'"
                     class="max-w-md"
-                    @submit.prevent="runAllocation"
+                    @submit.prevent="requestAllocationConfirm"
                 >
                     <label for="reason" class="field-label">
                         Correction reason
@@ -293,10 +332,53 @@ function isCurrentRun(run: AllocationRun): boolean {
                     type="button"
                     class="btn-primary"
                     :disabled="isProcessing || !canRunAllocation"
-                    @click="runAllocation"
+                    @click="requestAllocationConfirm"
                 >
                     {{ isProcessing ? 'Running...' : 'Confirm' }}
                 </button>
+            </div>
+
+            <div
+                v-if="confirmAlertOpen"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-dark/40 p-4"
+                @click.self="closeConfirmAlert"
+            >
+                <div
+                    class="panel w-full max-w-md p-4"
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="allocation-confirm-title"
+                    aria-describedby="allocation-confirm-message"
+                >
+                    <h2
+                        id="allocation-confirm-title"
+                        class="text-base font-semibold text-ink"
+                    >
+                        Confirm allocation
+                    </h2>
+                    <p
+                        id="allocation-confirm-message"
+                        class="mt-2 text-sm text-muted"
+                    >
+                        {{ confirmAlertMessage }}
+                    </p>
+                    <div class="mt-4 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            class="btn-secondary"
+                            @click="closeConfirmAlert"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-primary"
+                            @click="runAllocation"
+                        >
+                            Confirm
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <section

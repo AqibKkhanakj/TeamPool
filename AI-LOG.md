@@ -2319,6 +2319,134 @@ Browser checks:
 
 The first allocation create path was not rerun in the browser because Team Pool already had a current run.
 
+## Phase 29 — Three-second toast dismissal (2026-12-20)
+
+### Main prompt
+
+any notification come auto vipeout after 3 seconds
+
+### Development plan
+
+1. Change the shared Sonner toast duration from 5 seconds to 3 seconds.
+2. Keep the existing toast types, close button, and flash handling unchanged.
+3. Verify auto-dismiss in the browser and update the review documentation.
+
+### Implemented changes
+
+- Flash toasts in `resources/js/lib/flashToast.ts` now use `duration: 3000`.
+- The shared `AppToaster` default duration is also `3000`.
+- Success, error, warning, and info toasts still use the same Sonner setup, including the close button.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Command:
+
+```bash
+npx vp check --fix resources/js/lib/flashToast.ts resources/js/components/AppToaster.vue
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Browser checks:
+
+- Admin login showed the success toast `Signed in.`
+- Confirm on Allocations created a Team Pool run and showed `Allocation run created.`
+- Confirming a rerun without a reason showed the error toast `The reason field is required.`
+- The live error toast reported a 3000 ms duration and left the page after 3201 ms, including Sonner's 200 ms exit animation.
+
+Pest, PHPStan, and Pint were not run in this phase.
+
+## Phase 30 — Allocation confirmation alert (2026-12-20)
+
+### Main prompt
+
+on allocation confrim also apply confirmation alert as well
+
+### Development plan
+
+1. Show a confirmation alert before Confirm submits an allocation or rerun.
+2. Keep the existing allocation request, toast, and history redirect unchanged.
+3. Verify the alert in the browser and update the review documentation.
+
+### Implemented changes
+
+- Confirm on Allocations opens a confirmation alert instead of submitting immediately.
+- Cancel, the overlay, and Escape close the alert without submitting.
+- Accepting the alert runs the existing create or rerun request.
+
+### Mistakes
+
+- None observed.
+
+### Corrections
+
+- None.
+
+### Test results
+
+Command:
+
+```bash
+npx vp check --fix resources/js/pages/Allocations/Index.vue
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run types:check
+```
+
+Result: passed.
+
+Command:
+
+```bash
+npm run build
+```
+
+Result: passed.
+
+Command:
+
+```bash
+php artisan test --compact tests/Feature/AllocationRunControllerTest.php
+```
+
+Result: 8 tests passed.
+
+Browser check:
+
+- The allocations page redirected to `/login`.
+- The confirmation alert was not clicked because the login password step was declined.
+
+PHPStan and Pint were not run in this phase.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

@@ -4,5 +4,5 @@ import 'vue-sonner/style.css';
 </script>
 
 <template>
-    <Toaster position="top-right" rich-colors close-button :duration="5000" />
+    <Toaster position="top-right" rich-colors close-button :duration="3000" />
 </template>

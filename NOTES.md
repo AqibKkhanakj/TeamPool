@@ -1495,6 +1495,106 @@ Current starter-kit observations, not a completed TeamPool security review:
 
 - Add frontend Pest tests later if they are requested.
 
+## Phase 29 — Three-second toast dismissal (2026-12-20)
+
+### Implemented features
+
+- Automatic toast dismissal after 3 seconds
+
+### Skipped features
+
+- Toast type, position, or close-button changes
+- Backend or business-logic changes
+- Frontend Pest tests
+- Commit and push
+
+### Technical decisions
+
+- Both the per-toast flash duration and the shared toaster default were set to 3000 ms so every notification uses the same timeout.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
+## Phase 30 — Allocation confirmation alert (2026-12-20)
+
+### Implemented features
+
+- Confirmation alert before allocation Confirm submits a create or rerun request
+
+### Skipped features
+
+- Allocation calculation or persistence changes
+- Frontend Pest tests
+- Commit and push
+
+### Technical decisions
+
+- The alert stays on the allocations page and uses the existing Confirm action only after it is accepted.
+- Cancel, the overlay, and Escape close the alert without sending a request.
+
+### Security checklist
+
+- [x] Passwords are hashed through the user model `hashed` cast
+- [x] Password and remember token are hidden on the user model
+- [x] `.env` is gitignored
+- [x] User roles are stored as a constrained enum cast
+- [x] Contribution public IDs and payment event IDs are unique
+- [x] Allocation math rejects negative values, duplicate IDs, and integer overflow
+- [x] Allocation-run routes require authentication
+- [x] Allocation-run routes require the admin role
+- [x] Allocation-run write methods still verify the admin
+- [x] Allocation records are immutable at application and database levels
+- [x] Allocation-run policy abilities are limited to administrators
+- [x] Payment webhooks verify HMAC signatures with a timing-safe comparison
+- [x] Payment webhooks are rate limited
+- [x] Only `/webhooks/payments` is excluded from CSRF verification
+- [x] Payment events reject unknown contributions and amount mismatches
+- [x] Fan contribution listing requires authentication and the fan role
+- [x] Fan contribution listing is scoped to the authenticated user
+- [x] Fan contribution responses omit internal IDs, emails, weights, and allocation amounts
+- [x] Login is available and rate limited
+- [x] Dashboard pages require authentication
+- [x] Fans cannot open the allocations page
+- [ ] Registration and password reset are not implemented
+- [ ] Role is mass assignable on the user model and must be protected when registration or profile updates are added
+- [ ] Demo credentials are suitable for local development only
+- [ ] `.env.example` contains a dummy `WEBHOOK_SECRET` for local development only
+- [ ] `APP_DEBUG` is `true` in the local `.env`
+
+### Future improvements
+
+- Add frontend Pest tests later if they are requested.
+
 ## Time spent
 
 
@@ -1535,5 +1635,7 @@ Current starter-kit observations, not a completed TeamPool security review:
 | Phase 26 — ChevronDown dropdown icon | 2026-12-20 | 04:04 PST | 04:05 PST | about 1 minute |
 | Phase 27 — Responsive hamburger dashboard | 2026-12-20 | 04:11 PST | 04:14 PST | about 3 minutes |
 | Phase 28 — Allocation confirm flow and Sonner toasts | 2026-12-20 | 04:40 PST | 04:43 PST | about 3 minutes |
+| Phase 29 — Three-second toast dismissal | 2026-12-20 | 05:02 PST | 05:05 PST | about 3 minutes |
+| Phase 30 — Allocation confirmation alert | 2026-12-20 | 05:08 PST | 05:10 PST | about 2 minutes |
 
 Phase 0 duration comes from the earlier session timestamps. Later phase start times are the conversation timestamps. End times are the local clock after the phase work and documentation updates. Durations are rounded to the nearest minute.

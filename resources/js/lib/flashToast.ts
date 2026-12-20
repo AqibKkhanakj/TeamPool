@@ -13,7 +13,7 @@ function showToast(type: FlashToast['type'], message: string): void {
 
     shown.add(key);
     toast[type](message, {
-        duration: 5000,
+        duration: 3000,
         closeButton: true,
     });
 }
