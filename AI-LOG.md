@@ -1717,6 +1717,66 @@ Result: the command is registered with no arguments or options.
 
 `php artisan webhook:simulate`, `php artisan queue:work`, Pest, TypeScript, frontend build, and browser checks were not run in this phase.
 
+## Phase 21 — Pest tests for webhook:simulate (2026-12-20)
+
+### Main prompt
+
+make a pest test for command
+
+### Development plan
+
+1. Add Pest feature tests for `webhook:simulate`.
+2. Fake the outbound HTTP request so the tests do not call the live webhook endpoint.
+3. Assert the signed payload, printed response, fixed event ID, and command exit codes.
+4. Run the new tests and the Pest suite.
+5. Update the review documentation.
+
+### Implemented changes
+
+- Created `tests/Feature/SimulateWebhookCommandTest.php`.
+- The tests fake HTTP, prevent stray requests, and run `webhook:simulate` with `Artisan::call()`.
+- The first test checks the signed POST to `APP_URL` `/webhooks/payments`, the `evt_123` payload, and the printed status and body.
+- The second test checks that two runs keep the event ID `evt_123`.
+- The third test checks that a rejected webhook response makes the command fail.
+
+### Mistakes
+
+- The first test run failed in `webhook simulate posts a signed payment payload and prints the response` with `An expected request was not recorded.` The other two command tests passed.
+
+### Corrections
+
+- Rewrote the tests to fake all HTTP requests with `Http::fake(['*' => ...])`, call `Http::preventStrayRequests()`, and run the command with `Artisan::call()` instead of `$this->artisan()` plus `expectsOutput()`.
+
+### Test results
+
+Command:
+
+```bash
+php artisan test --compact tests/Feature/SimulateWebhookCommandTest.php
+```
+
+First result: failed. 3 tests, 2 passed, 1 failed.
+
+Result after the correction: passed. 3 tests, 11 assertions.
+
+Command:
+
+```bash
+php artisan test --compact
+```
+
+Result: passed. 68 tests, 285 assertions.
+
+Command:
+
+```bash
+vendor/bin/pint --dirty --format agent
+```
+
+Result: passed.
+
+TypeScript, frontend build, PHPStan, browser checks, `php artisan webhook:simulate` against the live app, and the queue worker were not run in this phase.
+
 ## Later phases
 
 Add a new section for each later development phase. Include the prompt, implemented changes, actual mistakes, corrections, and verified test results. Leave earlier sections unchanged.

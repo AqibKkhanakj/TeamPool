@@ -210,6 +210,7 @@ php artisan test --compact tests/Feature/AllocationRunControllerTest.php
 php artisan test --compact tests/Feature/PaymentWebhookTest.php
 php artisan test --compact tests/Feature/ContributionServiceTest.php
 php artisan test --compact tests/Feature/FanContributionTest.php
+php artisan test --compact tests/Feature/SimulateWebhookCommandTest.php
 php artisan test --compact --filter=successful
 ```
 
